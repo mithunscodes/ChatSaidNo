@@ -1,0 +1,26 @@
+{
+  "name": "chat-said-no",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "start": "vite",
+    "build": "tsc && vite build",
+    "check": "tsc",
+    "fixtures": "node scripts/fixtures.mjs",
+    "check:testnet": "node scripts/testnet-check.mjs"
+  },
+  "dependencies": {
+    "@fontsource-variable/rubik": "5.3.1",
+    "@semaphore-protocol/group": "4.14.5",
+    "@semaphore-protocol/identity": "4.14.5",
+    "@semaphore-protocol/proof": "4.14.5",
+    "@stellar/stellar-sdk": "17.5.0"
+  },
+  "devDependencies": {
+    "typescript": "7.1.2",
+    "vite": "8.4.6"
+  }
+}
