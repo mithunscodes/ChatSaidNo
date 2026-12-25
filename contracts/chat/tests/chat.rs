@@ -5,13 +5,22 @@ use ed25519_dalek::{Signer, SigningKey};
 use soroban_sdk::{
     testutils::{Address as _, Ledger},
     token::{StellarAssetClient, TokenClient},
-    xdr::ToXdr, Address, Bytes, BytesN, Env, Vec,
+    xdr::ToXdr,
+    Address, Bytes, BytesN, Env, Vec,
 };
 
 const HERE: &str = "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC";
 const DAY: u64 = 86_400;
 
-struct World { chat: BytesN<32>, env: Env, id: Address, token: Address, owner: Address, shop: Address, key: SigningKey }
+struct World {
+    chat: BytesN<32>,
+    env: Env,
+    id: Address,
+    token: Address,
+    owner: Address,
+    shop: Address,
+    key: SigningKey,
+}
 
 fn unhex<const N: usize>(env: &Env, s: &str) -> BytesN<N> {
     let raw: std::vec::Vec<u8> = (0..s.len()).step_by(2).map(|i| u8::from_str_radix(&s[i..i + 2], 16).unwrap()).collect();
@@ -33,11 +42,19 @@ fn world() -> World {
     World { chat: BytesN::from_array(&env, &key.verifying_key().to_bytes()), id, token, shop: Address::generate(&env), owner, key, env }
 }
 impl World {
-    fn c(&self) -> ChatSaidNoClient<'_> { ChatSaidNoClient::new(&self.env, &self.id) }
-    fn has(&self, who: &Address) -> i128 { TokenClient::new(&self.env, &self.token).balance(who) }
-    fn friend(&self, i: usize) -> BytesN<32> { unhex(&self.env, row("friends")[0].split(',').nth(i).unwrap()) }
+    fn c(&self) -> ChatSaidNoClient<'_> {
+        ChatSaidNoClient::new(&self.env, &self.id)
+    }
+    fn has(&self, who: &Address) -> i128 {
+        TokenClient::new(&self.env, &self.token).balance(who)
+    }
+    fn friend(&self, i: usize) -> BytesN<32> {
+        unhex(&self.env, row("friends")[0].split(',').nth(i).unwrap())
+    }
     /// A stand-in for a locked name. The contract never reads them.
-    fn name(&self, n: &str) -> Bytes { Bytes::from_slice(&self.env, n.as_bytes()) }
+    fn name(&self, n: &str) -> Bytes {
+        Bytes::from_slice(&self.env, n.as_bytes())
+    }
     fn invited(&self, chat: &BytesN<32>, friend: &BytesN<32>, name: &Bytes) -> BytesN<64> {
         let mut m = std::vec::Vec::from(&b"chat-said-no:join"[..]);
         m.extend(self.id.clone().to_xdr(&self.env).iter());
@@ -46,20 +63,36 @@ impl World {
         m.extend(name.iter());
         BytesN::from_array(&self.env, &self.key.sign(&m).to_bytes())
     }
-    fn open(&self) { self.c().open(&self.owner, &self.token, &self.chat, &self.name("jay"), &(1007 * DAY)); }
-    fn join(&self, i: usize) { let (f, n) = (self.friend(i), self.name(&std::format!("friend {i}"))); self.c().join(&self.chat, &f, &n, &self.invited(&self.chat, &f, &n)); }
-    fn now(&self) -> chat_said_no::Chat { self.c().chat(&self.chat) }
-    fn asked(&self, ask: u32) -> chat_said_no::Ask { self.c().asked(&self.chat, &ask) }
+    fn open(&self) {
+        self.c().open(&self.owner, &self.token, &self.chat, &self.name("jay"), &(1007 * DAY));
+    }
+    fn join(&self, i: usize) {
+        let (f, n) = (self.friend(i), self.name(&std::format!("friend {i}")));
+        self.c().join(&self.chat, &f, &n, &self.invited(&self.chat, &f, &n));
+    }
+    fn now(&self) -> chat_said_no::Chat {
+        self.c().chat(&self.chat)
+    }
+    fn asked(&self, ask: u32) -> chat_said_no::Ask {
+        self.c().asked(&self.chat, &ask)
+    }
     /// A started chat with `n` friends, 5,000 in the pot, and one purchase of 2,400 being voted on.
     fn asking(&self, n: usize) -> u32 {
         self.open();
-        for i in 0..n { self.join(i); }
+        for i in 0..n {
+            self.join(i);
+        }
         self.c().start(&self.chat);
         self.c().top_up(&self.chat, &self.owner, &5_000);
         self.c().ask(&self.chat, &self.want(2_400, &Bytes::from_slice(&self.env, b"locked words"), 600))
     }
-    fn want(&self, price: i128, words: &Bytes, seconds: u64) -> Want { Want { price, to: self.shop.clone(), words: words.clone(), seconds } }
-    fn ballot(&self, name: &str, yes: bool, reply: u32) -> Ballot { let (tag, proof) = self.proof(name); Ballot { yes, reply, tag, proof } }
+    fn want(&self, price: i128, words: &Bytes, seconds: u64) -> Want {
+        Want { price, to: self.shop.clone(), words: words.clone(), seconds }
+    }
+    fn ballot(&self, name: &str, yes: bool, reply: u32) -> Ballot {
+        let (tag, proof) = self.proof(name);
+        Ballot { yes, reply, tag, proof }
+    }
     fn proof(&self, name: &str) -> (BytesN<32>, Proof) {
         let r = row(name);
         (unhex(&self.env, r[0]), Proof { a: unhex(&self.env, r[1]), b: unhex(&self.env, r[2]), c: unhex(&self.env, r[3]) })
@@ -99,7 +132,11 @@ fn a_no_goes_to_savings_the_moment_it_is_certain() {
     assert_eq!(w.vote(ask, 3, false), State::Blocked);
     assert_eq!((w.has(&w.shop), w.now().pot, w.now().saved), (0, 2_600, 2_400));
     let (tag, p) = w.proof("0.4.yes");
-    assert_eq!(w.c().try_vote(&w.chat, &ask, &Ballot { yes: true, reply: 4, tag: tag.clone(), proof: p.clone() }), Err(Ok(Error::Over)), "too late to vote");
+    assert_eq!(
+        w.c().try_vote(&w.chat, &ask, &Ballot { yes: true, reply: 4, tag: tag.clone(), proof: p.clone() }),
+        Err(Ok(Error::Over)),
+        "too late to vote"
+    );
 }
 
 #[test]
@@ -109,7 +146,10 @@ fn one_friend_one_vote() {
     w.vote(ask, 0, false);
     for kind in ["0.0.no", "0.0.yes"] {
         let (tag, p) = w.proof(kind);
-        assert_eq!(w.c().try_vote(&w.chat, &ask, &Ballot { yes: (kind == "0.0.yes"), reply: 0, tag: tag.clone(), proof: p.clone() }), Err(Ok(Error::AlreadyVoted)));
+        assert_eq!(
+            w.c().try_vote(&w.chat, &ask, &Ballot { yes: (kind == "0.0.yes"), reply: 0, tag: tag.clone(), proof: p.clone() }),
+            Err(Ok(Error::AlreadyVoted))
+        );
     }
 }
 
@@ -118,7 +158,9 @@ fn a_vote_cannot_be_changed_borrowed_or_made_up() {
     let w = world();
     let ask = w.asking(5);
     let (tag, p) = w.proof("0.0.no");
-    let no = |yes: bool, reply: u32, tag: &BytesN<32>, p: &Proof| w.c().try_vote(&w.chat, &ask, &Ballot { yes: yes, reply: reply, tag: tag.clone(), proof: p.clone() });
+    let no = |yes: bool, reply: u32, tag: &BytesN<32>, p: &Proof| {
+        w.c().try_vote(&w.chat, &ask, &Ballot { yes: yes, reply: reply, tag: tag.clone(), proof: p.clone() })
+    };
     assert_eq!(no(true, 0, &tag, &p), Err(Ok(Error::NotAFriend)), "flipped to yes");
     assert_eq!(no(false, 3, &tag, &p), Err(Ok(Error::NotAFriend)), "reply swapped");
     let mut t = tag.to_array();
@@ -138,9 +180,16 @@ fn the_same_tag_written_a_second_way_is_refused() {
     let (tag, p) = w.proof("0.0.no");
     let field: [u8; 32] = unhex::<32>(&w.env, "30644e72e131a029b85045b68181585d2833e84879b9709143e1f593f0000001").to_array();
     let (mut twin, mut carry) = (tag.to_array(), 0u16);
-    for i in (0..32).rev() { let s = twin[i] as u16 + field[i] as u16 + carry; twin[i] = s as u8; carry = s >> 8; }
+    for i in (0..32).rev() {
+        let s = twin[i] as u16 + field[i] as u16 + carry;
+        twin[i] = s as u8;
+        carry = s >> 8;
+    }
     assert_eq!(carry, 0);
-    assert_eq!(w.c().try_vote(&w.chat, &ask, &Ballot { yes: false, reply: 0, tag: BytesN::from_array(&w.env, &twin).clone(), proof: p.clone() }), Err(Ok(Error::NotAFriend)));
+    assert_eq!(
+        w.c().try_vote(&w.chat, &ask, &Ballot { yes: false, reply: 0, tag: BytesN::from_array(&w.env, &twin).clone(), proof: p.clone() }),
+        Err(Ok(Error::NotAFriend))
+    );
 }
 
 #[test]
@@ -148,7 +197,10 @@ fn someone_not_in_this_chat_cannot_vote_in_it() {
     let w = world();
     let ask = w.asking(3); // the fixtures' group has five friends, so none of its votes fit this one
     let (tag, p) = w.proof("0.0.yes");
-    assert_eq!(w.c().try_vote(&w.chat, &ask, &Ballot { yes: true, reply: 0, tag: tag.clone(), proof: p.clone() }), Err(Ok(Error::NotAFriend)));
+    assert_eq!(
+        w.c().try_vote(&w.chat, &ask, &Ballot { yes: true, reply: 0, tag: tag.clone(), proof: p.clone() }),
+        Err(Ok(Error::NotAFriend))
+    );
 }
 
 #[test]
@@ -171,10 +223,18 @@ fn two_purchases_do_not_mix() {
     let w = world();
     let first = w.asking(5);
     let second = w.c().ask(&w.chat, &w.want(2_600, &Bytes::new(&w.env), 600));
-    assert_eq!(w.c().try_ask(&w.chat, &w.want(1, &Bytes::new(&w.env), 600)), Err(Ok(Error::PotTooSmall)), "money already waiting on a vote");
+    assert_eq!(
+        w.c().try_ask(&w.chat, &w.want(1, &Bytes::new(&w.env), 600)),
+        Err(Ok(Error::PotTooSmall)),
+        "money already waiting on a vote"
+    );
     assert_eq!((first, second, w.now().asks), (0, 1, 2));
-    for i in 0..3 { w.vote(first, i, false); }
-    for i in 0..3 { w.vote(second, i, true); }
+    for i in 0..3 {
+        w.vote(first, i, false);
+    }
+    for i in 0..3 {
+        w.vote(second, i, true);
+    }
     assert_eq!((w.asked(first).state, w.asked(second).state), (State::Blocked, State::Bought));
     assert_eq!((w.has(&w.shop), w.now().saved, w.now().pot), (2_600, 2_400, 0));
 }
@@ -185,7 +245,9 @@ fn you_cannot_sneak_in_your_own_yes() {
     w.open();
     let other = BytesN::from_array(&w.env, &[5; 32]);
     assert_eq!(w.c().try_open(&w.shop, &w.token, &w.chat, &w.name("x"), &(1007 * DAY)), Err(Ok(Error::Taken)), "someone else's chat");
-    for i in 0..3 { w.join(i); }
+    for i in 0..3 {
+        w.join(i);
+    }
     let n = w.name("fake");
     let f = w.friend(0);
     assert_eq!(w.c().try_join(&w.chat, &f, &n, &w.invited(&w.chat, &f, &n)), Err(Ok(Error::AlreadyIn)));
@@ -212,7 +274,10 @@ fn everyone_in_the_chat_has_a_name_nobody_can_swap() {
     w.c().join(&w.chat, &f, &real, &signed);
     assert_eq!(w.c().names(&w.chat), Vec::from_array(&w.env, [w.name("jay"), w.name("friend 0"), real]));
     assert_eq!(w.c().try_names(&BytesN::from_array(&w.env, &[1; 32])), Err(Ok(Error::NoChat)));
-    assert_eq!(w.c().try_open(&w.owner, &w.token, &BytesN::from_array(&w.env, &[2; 32]), &Bytes::new(&w.env), &(1007 * DAY)), Err(Ok(Error::BadName)));
+    assert_eq!(
+        w.c().try_open(&w.owner, &w.token, &BytesN::from_array(&w.env, &[2; 32]), &Bytes::new(&w.env), &(1007 * DAY)),
+        Err(Ok(Error::BadName))
+    );
 }
 
 #[test]
@@ -230,7 +295,9 @@ fn two_friends_are_not_enough_for_a_secret() {
 fn the_money_comes_home_on_the_date_and_not_before() {
     let w = world();
     let ask = w.asking(5);
-    for i in 0..3 { w.vote(ask, i, false); }
+    for i in 0..3 {
+        w.vote(ask, i, false);
+    }
     w.env.ledger().set_timestamp(1007 * DAY - 1);
     assert_eq!(w.c().try_take_home(&w.chat), Err(Ok(Error::Locked)));
     w.env.ledger().set_timestamp(1007 * DAY);
@@ -266,7 +333,9 @@ fn silly_numbers_are_refused() {
     let w = world();
     w.asking(5);
     let (b, none) = (Bytes::new(&w.env), Vec::<u32>::new(&w.env));
-    for (price, secs) in [(0, 600), (-5, 600), (10, 9), (10, 86_401)] { assert_eq!(w.c().try_ask(&w.chat, &w.want(price, &b, secs)), Err(Ok(Error::BadNumber))); }
+    for (price, secs) in [(0, 600), (-5, 600), (10, 9), (10, 86_401)] {
+        assert_eq!(w.c().try_ask(&w.chat, &w.want(price, &b, secs)), Err(Ok(Error::BadNumber)));
+    }
     assert_eq!(w.c().try_top_up(&w.chat, &w.owner, &-1), Err(Ok(Error::BadNumber)));
     assert_eq!(w.c().try_ask(&w.chat, &w.want(10, &Bytes::from_array(&w.env, &[0; 513]), 600)), Err(Ok(Error::BadNumber)));
     assert_eq!(w.c().try_ask(&BytesN::from_array(&w.env, &[1; 32]), &w.want(10, &b, 600)), Err(Ok(Error::NoChat)));
@@ -278,17 +347,51 @@ fn silly_numbers_are_refused() {
 fn the_same_friends_can_start_a_new_chat_in_one_go() {
     let w = world();
     let mut friends = Vec::new(&w.env);
-    for i in 0..5 { friends.push_back(w.friend(i)); }
-    let names = |n: u32| { let mut v = Vec::new(&w.env); for i in 0..n { v.push_back(w.name(&std::format!("person {i}"))); } v };
+    for i in 0..5 {
+        friends.push_back(w.friend(i));
+    }
+    let names = |n: u32| {
+        let mut v = Vec::new(&w.env);
+        for i in 0..n {
+            v.push_back(w.name(&std::format!("person {i}")));
+        }
+        v
+    };
     w.c().open_again(&w.owner, &w.token, &w.chat, &names(6), &(1007 * DAY), &friends, &5_000, &w.want(2_400, &Bytes::new(&w.env), 600));
     assert_eq!((w.now().pot, w.now().group, w.has(&w.id)), (2_600, Some(unhex(&w.env, row("group")[0])), 5_000));
     assert_eq!(w.c().names(&w.chat), names(6));
     let ask = 0;
-    for i in 0..3 { w.vote(ask, i, true); }
+    for i in 0..3 {
+        w.vote(ask, i, true);
+    }
     assert_eq!(w.has(&w.shop), 2_400);
-    let again = |f: &Vec<BytesN<32>>, n: i128| w.c().try_open_again(&w.owner, &w.token, &BytesN::from_array(&w.env, &[4; 32]), &names(f.len() + 1), &(1007 * DAY), f, &n, &w.want(5, &Bytes::new(&w.env), 600));
+    let again = |f: &Vec<BytesN<32>>, n: i128| {
+        w.c().try_open_again(
+            &w.owner,
+            &w.token,
+            &BytesN::from_array(&w.env, &[4; 32]),
+            &names(f.len() + 1),
+            &(1007 * DAY),
+            f,
+            &n,
+            &w.want(5, &Bytes::new(&w.env), 600),
+        )
+    };
     assert_eq!(again(&friends, 0), Err(Ok(Error::BadNumber)));
-    assert_eq!(w.c().try_open_again(&w.owner, &w.token, &BytesN::from_array(&w.env, &[4; 32]), &names(5), &(1007 * DAY), &friends, &10, &w.want(5, &Bytes::new(&w.env), 600)), Err(Ok(Error::BadName)), "somebody has no name");
+    assert_eq!(
+        w.c().try_open_again(
+            &w.owner,
+            &w.token,
+            &BytesN::from_array(&w.env, &[4; 32]),
+            &names(5),
+            &(1007 * DAY),
+            &friends,
+            &10,
+            &w.want(5, &Bytes::new(&w.env), 600)
+        ),
+        Err(Ok(Error::BadName)),
+        "somebody has no name"
+    );
     friends.push_back(w.friend(0));
     assert_eq!(again(&friends, 10), Err(Ok(Error::AlreadyIn)), "one friend, two votes");
     assert_eq!(again(&friends.slice(0..2), 10), Err(Ok(Error::BadFriends)));
@@ -298,7 +401,13 @@ fn the_same_friends_can_start_a_new_chat_in_one_go() {
 fn votes_can_be_posted_together() {
     let w = world();
     let ask = w.asking(5);
-    let bundle = |names: &[(&str, bool, u32)]| { let mut v = Vec::new(&w.env); for (n, y, r) in names { v.push_back(w.ballot(n, *y, *r)); } v };
+    let bundle = |names: &[(&str, bool, u32)]| {
+        let mut v = Vec::new(&w.env);
+        for (n, y, r) in names {
+            v.push_back(w.ballot(n, *y, *r));
+        }
+        v
+    };
     let twice = bundle(&[("0.0.yes", true, 0), ("0.0.no", false, 0)]);
     assert_eq!(w.c().try_vote_together(&w.chat, &ask, &twice), Err(Ok(Error::AlreadyVoted)), "same friend twice in one bundle");
     let fake = bundle(&[("0.1.yes", true, 1), ("outsider", true, 0)]);

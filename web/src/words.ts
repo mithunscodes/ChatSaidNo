@@ -1,18 +1,31 @@
 // The voice of the app, in one place. Slang ages fast, so this is the file to change.
-export const YES = 'Let them cook', NO = 'Nah';
+export const YES = 'Let them cook',
+  NO = 'Nah';
 
 /** Ready-made replies that can go with a secret vote. The number goes on chain, so only add at the end. */
 export const replies: { yes: string[]; no: string[] } = {
   yes: ['do it for the plot', 'you only live once', 'ok but you’re showing me when it arrives', 'fine. treat yourself'],
-  no: ['be so serious right now', 'you have one at home', 'rent exists btw', 'put the phone down', 'your bank account is crying', 'absolutely not'],
+  no: [
+    'be so serious right now',
+    'you have one at home',
+    'rent exists btw',
+    'put the phone down',
+    'your bank account is crying',
+    'absolutely not',
+  ],
 };
 /** On chain a reply is one number: a yes keeps its place in the list, a no adds 100. */
 export const replyNumber = (yes: boolean, n: number): number => (yes ? n : 100 + n);
-export const anyReply = (yes: boolean): number => replyNumber(yes, Math.floor(Math.random() * (yes ? replies.yes : replies.no).length));
-export const readReply = (n: number): { yes: boolean; text: string } => { const yes = n < 100, list = yes ? replies.yes : replies.no; return { yes, text: list[(yes ? n : n - 100) % list.length] }; };
+export const anyReply = (yes: boolean): number =>
+  replyNumber(yes, Math.floor(Math.random() * (yes ? replies.yes : replies.no).length));
+export const readReply = (n: number): { yes: boolean; text: string } => {
+  const yes = n < 100,
+    list = yes ? replies.yes : replies.no;
+  return { yes, text: list[(yes ? n : n - 100) % list.length] };
+};
 
 export const blocked = { stamp: 'Chat said no', under: 'Payment blocked. You’re cooked.' };
 export const bought = { stamp: 'Chat said yes', under: 'Payment sent. Let them cook.' };
 /** Pretend friends say they are pretend, everywhere their name shows. */
-export const pretend = ['Sam', 'Noor', 'Kit', 'Zoe', 'Leo', 'Mia', 'Ravi', 'Ana'].map(n => `${n} (pretend)`);
+export const pretend = ['Sam', 'Noor', 'Kit', 'Zoe', 'Leo', 'Mia', 'Ravi', 'Ana'].map((n) => `${n} (pretend)`);
 export const hunt = ['Opp not found.', 'Still not telling you.', 'Even Stellar doesn’t know.', 'Let it go bestie.'];

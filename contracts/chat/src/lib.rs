@@ -1,4 +1,5 @@
 #![no_std]
+#![allow(clippy::too_many_arguments)] // the SDK's generated client adds one to every function
 //! Chat Said No. Your friends vote in secret on what you buy, and the money obeys.
 //!
 //! You put money in a pot. To spend any of it you have to ask, and more than half of ALL your friends
@@ -10,7 +11,9 @@
 //!
 //! Everyone in a chat gives a name, locked with a key only the chat has. So friends can see who is in,
 //! and spot a stranger, but a name is never linked to a vote.
-use soroban_sdk::{contract, contracterror, contractevent, contractimpl, contracttype, token, xdr::ToXdr, Address, Bytes, BytesN, Env, Vec};
+use soroban_sdk::{
+    contract, contracterror, contractevent, contractimpl, contracttype, token, xdr::ToXdr, Address, Bytes, BytesN, Env, Vec,
+};
 
 pub mod secret;
 mod vk;
@@ -79,7 +82,11 @@ pub struct Chat {
 
 #[contracttype]
 #[derive(Copy, Clone, Debug, PartialEq, Eq)]
-pub enum State { Voting = 0, Bought = 1, Blocked = 2 }
+pub enum State {
+    Voting = 0,
+    Bought = 1,
+    Blocked = 2,
+}
 
 #[contracttype]
 #[derive(Clone, Debug, PartialEq)]
@@ -99,22 +106,54 @@ pub struct Ask {
 /// Something someone wants to buy.
 #[contracttype]
 #[derive(Clone, Debug, PartialEq)]
-pub struct Want { pub price: i128, pub to: Address, pub words: Bytes, pub seconds: u64 }
+pub struct Want {
+    pub price: i128,
+    pub to: Address,
+    pub words: Bytes,
+    pub seconds: u64,
+}
 
 /// One secret vote. The proof covers `yes` and `reply`, so neither can be changed on the way.
 #[contracttype]
 #[derive(Clone, Debug, PartialEq)]
-pub struct Ballot { pub yes: bool, pub reply: u32, pub tag: BytesN<32>, pub proof: Proof }
+pub struct Ballot {
+    pub yes: bool,
+    pub reply: u32,
+    pub tag: BytesN<32>,
+    pub proof: Proof,
+}
 
 #[contracttype]
-enum Key { Chat(BytesN<32>), Names(BytesN<32>), Ask(BytesN<32>, u32), Voted(BytesN<32>, u32, BytesN<32>) }
+enum Key {
+    Chat(BytesN<32>),
+    Names(BytesN<32>),
+    Ask(BytesN<32>, u32),
+    Voted(BytesN<32>, u32, BytesN<32>),
+}
 
 #[contractevent]
-pub struct Asked { #[topic] pub chat: BytesN<32>, pub ask: u32, pub price: i128 }
+pub struct Asked {
+    #[topic]
+    pub chat: BytesN<32>,
+    pub ask: u32,
+    pub price: i128,
+}
 #[contractevent]
-pub struct SomeoneVoted { #[topic] pub chat: BytesN<32>, pub ask: u32, pub yes: u32, pub no: u32 }
+pub struct SomeoneVoted {
+    #[topic]
+    pub chat: BytesN<32>,
+    pub ask: u32,
+    pub yes: u32,
+    pub no: u32,
+}
 #[contractevent]
-pub struct Decided { #[topic] pub chat: BytesN<32>, pub ask: u32, pub bought: bool, pub price: i128 }
+pub struct Decided {
+    #[topic]
+    pub chat: BytesN<32>,
+    pub ask: u32,
+    pub bought: bool,
+    pub price: i128,
+}
 
 #[contract]
 pub struct ChatSaidNo;
@@ -125,8 +164,12 @@ impl ChatSaidNo {
     /// invite. `name` is the owner's, locked. `until` is when leftover money comes back.
     pub fn open(env: Env, owner: Address, token: Address, chat: BytesN<32>, name: Bytes, until: u64) -> Result<(), Error> {
         owner.require_auth();
-        if until <= env.ledger().timestamp() { return Err(Error::BadNumber); }
-        if env.storage().persistent().has(&Key::Chat(chat.clone())) { return Err(Error::Taken); }
+        if until <= env.ledger().timestamp() {
+            return Err(Error::BadNumber);
+        }
+        if env.storage().persistent().has(&Key::Chat(chat.clone())) {
+            return Err(Error::Taken);
+        }
         check_name(&name)?;
         save(&env, &Key::Names(chat.clone()), &Vec::from_array(&env, [name]));
         save(&env, &Key::Chat(chat), &Chat { owner, token, pot: 0, saved: 0, until, friends: Vec::new(&env), group: None, asks: 0 });
@@ -135,15 +178,37 @@ impl ChatSaidNo {
 
     /// Start straight away with friends you already have, such as last month's chat, money in the pot,
     /// and the first thing you want. `names` starts with yours, then one per friend in the same order.
-    pub fn open_again(env: Env, owner: Address, token: Address, chat: BytesN<32>, names: Vec<Bytes>, until: u64, friends: Vec<BytesN<32>>, amount: i128, first: Want) -> Result<(), Error> {
-        if !(MIN_FRIENDS..=MAX_FRIENDS).contains(&friends.len()) { return Err(Error::BadFriends); }
-        for (i, f) in friends.iter().enumerate() {
-            if !secret::in_field(&f) { return Err(Error::BadFriends); }
-            if friends.first_index_of(&f) != Some(i as u32) { return Err(Error::AlreadyIn); }
+    pub fn open_again(
+        env: Env,
+        owner: Address,
+        token: Address,
+        chat: BytesN<32>,
+        names: Vec<Bytes>,
+        until: u64,
+        friends: Vec<BytesN<32>>,
+        amount: i128,
+        first: Want,
+    ) -> Result<(), Error> {
+        if !(MIN_FRIENDS..=MAX_FRIENDS).contains(&friends.len()) {
+            return Err(Error::BadFriends);
         }
-        if amount <= 0 { return Err(Error::BadNumber); }
-        if names.len() != friends.len() + 1 { return Err(Error::BadName); }
-        for name in names.iter() { check_name(&name)?; }
+        for (i, f) in friends.iter().enumerate() {
+            if !secret::in_field(&f) {
+                return Err(Error::BadFriends);
+            }
+            if friends.first_index_of(&f) != Some(i as u32) {
+                return Err(Error::AlreadyIn);
+            }
+        }
+        if amount <= 0 {
+            return Err(Error::BadNumber);
+        }
+        if names.len() != friends.len() + 1 {
+            return Err(Error::BadName);
+        }
+        for name in names.iter() {
+            check_name(&name)?;
+        }
         Self::open(env.clone(), owner.clone(), token.clone(), chat.clone(), names.get_unchecked(0), until)?;
         save(&env, &Key::Names(chat.clone()), &names);
         let mut c = get_chat(&env, &chat)?;
@@ -159,9 +224,15 @@ impl ChatSaidNo {
     /// be reused and the name cannot be swapped. Nobody's wallet is involved, so a stranger can post it.
     pub fn join(env: Env, chat: BytesN<32>, friend: BytesN<32>, name: Bytes, invited: BytesN<64>) -> Result<u32, Error> {
         let mut c = get_chat(&env, &chat)?;
-        if c.group.is_some() { return Err(Error::Started); }
-        if c.friends.len() >= MAX_FRIENDS || !secret::in_field(&friend) { return Err(Error::BadFriends); }
-        if c.friends.contains(&friend) { return Err(Error::AlreadyIn); }
+        if c.group.is_some() {
+            return Err(Error::Started);
+        }
+        if c.friends.len() >= MAX_FRIENDS || !secret::in_field(&friend) {
+            return Err(Error::BadFriends);
+        }
+        if c.friends.contains(&friend) {
+            return Err(Error::AlreadyIn);
+        }
         check_name(&name)?;
         let mut m = Bytes::from_slice(&env, b"chat-said-no:join");
         m.append(&env.current_contract_address().to_xdr(&env));
@@ -181,8 +252,12 @@ impl ChatSaidNo {
     pub fn start(env: Env, chat: BytesN<32>) -> Result<(), Error> {
         let mut c = get_chat(&env, &chat)?;
         c.owner.require_auth();
-        if c.group.is_some() { return Err(Error::Started); }
-        if c.friends.len() < MIN_FRIENDS { return Err(Error::BadFriends); }
+        if c.group.is_some() {
+            return Err(Error::Started);
+        }
+        if c.friends.len() < MIN_FRIENDS {
+            return Err(Error::BadFriends);
+        }
         c.group = Some(secret::fingerprint(&env, &c.friends));
         save(&env, &Key::Chat(chat), &c);
         Ok(())
@@ -191,7 +266,9 @@ impl ChatSaidNo {
     /// Put money in the pot. Anyone can.
     pub fn top_up(env: Env, chat: BytesN<32>, from: Address, amount: i128) -> Result<i128, Error> {
         from.require_auth();
-        if amount <= 0 { return Err(Error::BadNumber); }
+        if amount <= 0 {
+            return Err(Error::BadNumber);
+        }
         let mut c = get_chat(&env, &chat)?;
         c.pot += amount;
         save(&env, &Key::Chat(chat), &c);
@@ -217,20 +294,38 @@ impl ChatSaidNo {
     /// All of them must be good. Any that arrive after the answer is certain are not needed.
     pub fn vote_together(env: Env, chat: BytesN<32>, ask: u32, ballots: Vec<Ballot>) -> Result<Ask, Error> {
         let mut a = get_ask(&env, &chat, ask)?;
-        if a.state != State::Voting || env.ledger().timestamp() > a.closes { return Err(Error::Over); }
+        if a.state != State::Voting || env.ledger().timestamp() > a.closes {
+            return Err(Error::Over);
+        }
         let mut c = get_chat(&env, &chat)?;
         let group = c.group.clone().ok_or(Error::NotStarted)?;
         let (scope, needed) = (Self::scope(env.clone(), chat.clone(), ask), c.friends.len() / 2 + 1);
         for b in ballots.iter() {
-            if a.state != State::Voting { break; }
-            if b.reply > 1_000 { return Err(Error::BadNumber); }
+            if a.state != State::Voting {
+                break;
+            }
+            if b.reply > 1_000 {
+                return Err(Error::BadNumber);
+            }
             let voted = Key::Voted(chat.clone(), ask, b.tag.clone());
-            if env.storage().persistent().has(&voted) { return Err(Error::AlreadyVoted); }
-            if !secret::holds(&env, &group, &b.tag, b.reply * 2 + b.yes as u32, &scope, &b.proof) { return Err(Error::NotAFriend); }
+            if env.storage().persistent().has(&voted) {
+                return Err(Error::AlreadyVoted);
+            }
+            if !secret::holds(&env, &group, &b.tag, b.reply * 2 + b.yes as u32, &scope, &b.proof) {
+                return Err(Error::NotAFriend);
+            }
             save(&env, &voted, &true);
-            if b.yes { a.yes += 1 } else { a.no += 1 }
+            if b.yes {
+                a.yes += 1
+            } else {
+                a.no += 1
+            }
             a.replies.push_back(b.reply);
-            if a.yes >= needed { decide(&env, &chat, ask, &mut a, &mut c, true) } else if c.friends.len() - a.no < needed { decide(&env, &chat, ask, &mut a, &mut c, false) }
+            if a.yes >= needed {
+                decide(&env, &chat, ask, &mut a, &mut c, true)
+            } else if c.friends.len() - a.no < needed {
+                decide(&env, &chat, ask, &mut a, &mut c, false)
+            }
         }
         save(&env, &Key::Ask(chat.clone(), ask), &a);
         SomeoneVoted { chat, ask, yes: a.yes, no: a.no }.publish(&env);
@@ -240,8 +335,12 @@ impl ChatSaidNo {
     /// Time is up and there were not enough yeses, so it is a no. Anyone can call this.
     pub fn time_up(env: Env, chat: BytesN<32>, ask: u32) -> Result<Ask, Error> {
         let mut a = get_ask(&env, &chat, ask)?;
-        if a.state != State::Voting { return Err(Error::Over); }
-        if env.ledger().timestamp() <= a.closes { return Err(Error::StillVoting); }
+        if a.state != State::Voting {
+            return Err(Error::Over);
+        }
+        if env.ledger().timestamp() <= a.closes {
+            return Err(Error::StillVoting);
+        }
         let mut c = get_chat(&env, &chat)?;
         decide(&env, &chat, ask, &mut a, &mut c, false);
         save(&env, &Key::Ask(chat, ask), &a);
@@ -252,9 +351,13 @@ impl ChatSaidNo {
     pub fn take_home(env: Env, chat: BytesN<32>) -> Result<i128, Error> {
         let mut c = get_chat(&env, &chat)?;
         c.owner.require_auth();
-        if env.ledger().timestamp() < c.until { return Err(Error::Locked); }
+        if env.ledger().timestamp() < c.until {
+            return Err(Error::Locked);
+        }
         let all = c.pot + c.saved;
-        if all == 0 { return Err(Error::PotTooSmall); }
+        if all == 0 {
+            return Err(Error::PotTooSmall);
+        }
         c.pot = 0;
         c.saved = 0;
         save(&env, &Key::Chat(chat), &c);
@@ -262,10 +365,16 @@ impl ChatSaidNo {
         Ok(all)
     }
 
-    pub fn chat(env: Env, chat: BytesN<32>) -> Result<Chat, Error> { get_chat(&env, &chat) }
+    pub fn chat(env: Env, chat: BytesN<32>) -> Result<Chat, Error> {
+        get_chat(&env, &chat)
+    }
     /// Everyone's locked names: the owner first, then the friends in the order they joined.
-    pub fn names(env: Env, chat: BytesN<32>) -> Result<Vec<Bytes>, Error> { env.storage().persistent().get(&Key::Names(chat)).ok_or(Error::NoChat) }
-    pub fn asked(env: Env, chat: BytesN<32>, ask: u32) -> Result<Ask, Error> { get_ask(&env, &chat, ask) }
+    pub fn names(env: Env, chat: BytesN<32>) -> Result<Vec<Bytes>, Error> {
+        env.storage().persistent().get(&Key::Names(chat)).ok_or(Error::NoChat)
+    }
+    pub fn asked(env: Env, chat: BytesN<32>, ask: u32) -> Result<Ask, Error> {
+        get_ask(&env, &chat, ask)
+    }
 
     /// The number every vote on this purchase is tied to, so a vote cannot be replayed on another one.
     pub fn scope(env: Env, chat: BytesN<32>, ask: u32) -> BytesN<32> {
@@ -276,18 +385,34 @@ impl ChatSaidNo {
     }
 }
 
-fn check_name(name: &Bytes) -> Result<(), Error> { if name.is_empty() || name.len() > MAX_NAME { Err(Error::BadName) } else { Ok(()) } }
+fn check_name(name: &Bytes) -> Result<(), Error> {
+    if name.is_empty() || name.len() > MAX_NAME {
+        Err(Error::BadName)
+    } else {
+        Ok(())
+    }
+}
 
 fn put_to_chat(env: &Env, chat: BytesN<32>, mut c: Chat, w: Want) -> Result<u32, Error> {
-    if c.group.is_none() { return Err(Error::NotStarted); }
-    if w.price <= 0 || !(10..=86_400).contains(&w.seconds) || w.words.len() > MAX_WORDS { return Err(Error::BadNumber); }
-    if w.price > c.pot { return Err(Error::PotTooSmall); }
+    if c.group.is_none() {
+        return Err(Error::NotStarted);
+    }
+    if w.price <= 0 || !(10..=86_400).contains(&w.seconds) || w.words.len() > MAX_WORDS {
+        return Err(Error::BadNumber);
+    }
+    if w.price > c.pot {
+        return Err(Error::PotTooSmall);
+    }
     let id = c.asks;
     c.asks += 1;
     c.pot -= w.price;
     save(env, &Key::Chat(chat.clone()), &c);
     let closes = env.ledger().timestamp() + w.seconds;
-    save(env, &Key::Ask(chat.clone(), id), &Ask { price: w.price, to: w.to, words: w.words, closes, yes: 0, no: 0, replies: Vec::new(env), state: State::Voting });
+    save(
+        env,
+        &Key::Ask(chat.clone(), id),
+        &Ask { price: w.price, to: w.to, words: w.words, closes, yes: 0, no: 0, replies: Vec::new(env), state: State::Voting },
+    );
     Asked { chat, ask: id, price: w.price }.publish(env);
     Ok(id)
 }
@@ -308,5 +433,9 @@ fn save<T: soroban_sdk::IntoVal<Env, soroban_sdk::Val>>(env: &Env, key: &Key, v:
     env.storage().persistent().extend_ttl(key, 60 * DAY_LEDGERS, 120 * DAY_LEDGERS);
     env.storage().instance().extend_ttl(60 * DAY_LEDGERS, 120 * DAY_LEDGERS);
 }
-fn get_chat(env: &Env, chat: &BytesN<32>) -> Result<Chat, Error> { env.storage().persistent().get(&Key::Chat(chat.clone())).ok_or(Error::NoChat) }
-fn get_ask(env: &Env, chat: &BytesN<32>, ask: u32) -> Result<Ask, Error> { env.storage().persistent().get(&Key::Ask(chat.clone(), ask)).ok_or(Error::NoAsk) }
+fn get_chat(env: &Env, chat: &BytesN<32>) -> Result<Chat, Error> {
+    env.storage().persistent().get(&Key::Chat(chat.clone())).ok_or(Error::NoChat)
+}
+fn get_ask(env: &Env, chat: &BytesN<32>, ask: u32) -> Result<Ask, Error> {
+    env.storage().persistent().get(&Key::Ask(chat.clone(), ask)).ok_or(Error::NoAsk)
+}

@@ -4,11 +4,13 @@
 
 **Play it now: https://chat-said-no.vercel.app**
 
+[![checks](https://github.com/mithunscodes/ChatSaidNo/actions/workflows/checks.yml/badge.svg)](https://github.com/mithunscodes/ChatSaidNo/actions/workflows/checks.yml)
+
 ![Chat said no](docs/chat-said-no.jpg)
 
 You put your money in a pot. To spend any of it, you have to ask the group chat. More than half of **all** your friends must say yes, and silence counts as no. If they say no, the payment is blocked and the money goes into your savings.
 
-The votes are secret, even from you. That is the point: friends only say "no, you have four pairs already" when it can't start a fight.
+Think of it as a lobby with a secret ballot. Everyone can see who's in. Nobody can see who voted what, not even you. That's the point: friends only say "no, you have four pairs already" when it can't start a fight.
 
 **Who it's for:** anyone who has ever sent "should I buy this" to a group chat and then bought it anyway.
 
@@ -68,7 +70,7 @@ Details that took some care:
 npm run check:testnet
 ```
 
-This runs a whole chat on testnet in about a minute and a half. It also tries to cheat: voting twice, flipping a vote, voting as an outsider, reusing an old vote, joining with a fake invite, swapping someone's name, and taking the money early. Each one must be refused.
+This runs a whole chat on testnet in about two minutes, with friends joining and voting in the same second. It also tries to cheat: voting twice, flipping a vote, voting as an outsider, reusing an old vote, joining with a fake invite, swapping someone's name, and taking the money early. Each one must be refused.
 
 With [Rust](https://rustup.rs) installed, this runs 18 contract tests against real proofs:
 
@@ -76,7 +78,21 @@ With [Rust](https://rustup.rs) installed, this runs 18 contract tests against re
 cargo test --release
 ```
 
-The contract is in [`contracts/chat/src/lib.rs`](contracts/chat/src/lib.rs) and the proof check is in [`secret.rs`](contracts/chat/src/secret.rs). The live contract was built from this source with Rust 1.101.0 and Stellar CLI 30.1.0, using `stellar contract build --optimize`. Its SHA-256 is `e43c669e3fca0619fef7ae2e4d3ac0e76fb0679f661917ff56fc4d50096247d1`.
+The live contract was built from this source with Rust 1.101.0 and Stellar CLI 30.1.0, using `stellar contract build --optimize`. Its SHA-256 is `e43c669e3fca0619fef7ae2e4d3ac0e76fb0679f661917ff56fc4d50096247d1`.
+
+## Where things are
+
+| File | What it does |
+| --- | --- |
+| [`contracts/chat/src/lib.rs`](contracts/chat/src/lib.rs) | The pot, the friends, the purchases and the rules |
+| [`contracts/chat/src/secret.rs`](contracts/chat/src/secret.rs) | Checks one secret vote |
+| [`web/src/chain.ts`](web/src/chain.ts) | Everything that talks to Stellar |
+| [`web/src/secret.ts`](web/src/secret.ts) | Makes votes, and locks names and purchases |
+| [`web/src/demo.ts`](web/src/demo.ts) | The opening scene |
+| [`web/src/new.ts`](web/src/new.ts), [`room.ts`](web/src/room.ts) | Your own chat |
+| [`web/src/words.ts`](web/src/words.ts) | All the slang, in one place, because it will go out of date |
+
+`npm run check` checks types and formatting. After a contract change, build and deploy it, then put the new address in `web/src/address.json`.
 
 ## What's real and what's pretend
 
@@ -91,7 +107,7 @@ The contract is in [`contracts/chat/src/lib.rs`](contracts/chat/src/lib.rs) and 
 - **It can't check what you really bought.** You could say "groceries" and pay your own second wallet.
 - **You could still invent a friend.** The owner could join under a made-up name and vote yes. Everyone sees the list of names and is told to look for strangers, but nothing proves a name is real.
 - **It hides you from your friends, not from the network.** Your browser posts your vote directly, so the server that receives it can see your internet address. A version for real money needs a relay.
-- **Friends get ten minutes, and no alert.** They need the page open to see that you've asked. After ten minutes, silence is a no.
+- **Friends get no alert.** You choose how long they have: ten minutes, an hour or a day. But they need the page open to see that you've asked, and silence is a no.
 - **Your vote lives in your browser.** Clear it and you can't vote in that chat any more. Silence counts as no.
 - **It hasn't been audited.** Testnet only. Don't put real money in it.
 
