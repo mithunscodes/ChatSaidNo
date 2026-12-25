@@ -4,11 +4,19 @@ import { Keypair } from '@stellar/stellar-sdk';
 import address from './address.json';
 import { ChatSaidNo, UNIT, clock, explain, receipt, stranger, syncClock, type Ask, type Done } from './chain.ts';
 import { $, ChatView, money, safe, stamp, wait } from './dom.ts';
-import { hide, newFriend, secretVote, type Friend } from './secret.ts';
+import { hide, newFriend, secretVote, type Files, type Friend } from './secret.ts';
 import { chime, pop, slam, tick, wake } from './sound.ts';
 import { NO, YES, blocked, bought, anyReply, hunt, readReply, replyNumber } from './words.ts';
 
-export const files = { wasm: new URL('semaphore-4.wasm', document.baseURI).href, zkey: new URL('semaphore-4.zkey', document.baseURI).href };
+/** The two files that make proofs. Fetched once when the page opens, so a tap never waits for the network. */
+const once = async (name: string) => { const r = await fetch(new URL(name, document.baseURI)); if (!r.ok) throw new Error('Could not load the voting files. Refresh the page.'); return URL.createObjectURL(await r.blob()); };
+let loading: Promise<Files> | undefined;
+export function files(): Promise<Files> {
+  loading ??= Promise.all([once('semaphore-4.wasm'), once('semaphore-4.zkey')]).then(([wasm, zkey]) => ({ wasm, zkey }));
+  loading.catch(() => { loading = undefined; });
+  return loading;
+}
+files().catch(() => {});
 export const app = new ChatSaidNo(address.contract);
 const JAY = '#7c4dff', SAM = '#00a3c4', NOOR = '#ff7a1a', PRICE = 2400, POT = 5000;
 type Ready = { chat: string; me: Friend; codes: Uint8Array[]; scope: Uint8Array; poster: Keypair; closes: number; ahead: Ask };
@@ -19,12 +27,13 @@ async function setUp(say: (s: string) => void): Promise<Ready> {
   const [owner, shop, poster] = await Promise.all([stranger(), stranger(), stranger(), syncClock()]);
   const invite = Keypair.random(), me = newFriend(), sam = newFriend(), noor = newFriend(), codes = [me, sam, noor].map(f => f.code);
   const words = await hide({ item: 'Sneakers', excuse: 'I had a hard week', face: '👟' }, invite.rawSecretKey());
-  const chat = invite.publicKey();
+  const chat = invite.publicKey(), scope = await app.scope(chat, 0), f = await files();
+  // Their votes only need the chat's name, so make them while the chat is opening.
+  const votes = Promise.all([secretVote(noor, codes, scope, true, 0, f), secretVote(sam, codes, scope, false, replyNumber(false, 2), f)]);
+  votes.catch(() => {});
   await app.openAgain(owner, chat, Math.floor(clock()) + 7 * 86400, codes, BigInt(POT) * UNIT, { price: BigInt(PRICE) * UNIT, to: shop.publicKey(), words, seconds: 120 });
-  const scope = await app.scope(chat, 0);
   say('Two real secret votes are going in…');
-  const votes = await Promise.all([secretVote(noor, codes, scope, true, 0, files), secretVote(sam, codes, scope, false, replyNumber(false, 2), files)]);
-  const ahead = (await app.vote(shop, chat, 0, ...votes)).value;
+  const ahead = (await app.vote(shop, chat, 0, ...await votes)).value;
   say('Live on Stellar. Waiting for you.');
   return { chat, me, codes, scope, poster, closes: ahead.closes, ahead };
 }
@@ -88,7 +97,7 @@ export async function opening(root: HTMLElement): Promise<void> {
       let done: Done<Ask>, tag = '';
       if (yes === undefined) { await wait(6000); done = await app.timeUp(now.poster, now.chat, 0); }
       else {
-        const vote = await secretVote(now.me, now.codes, now.scope, yes, mine, files);
+        const vote = await secretVote(now.me, now.codes, now.scope, yes, mine, await files());
         tag = [...vote.tag].map(b => b.toString(16).padStart(2, '0')).join('');
         $('#step').textContent = 'Stellar is checking it…';
         done = await app.vote(now.poster, now.chat, 0, vote);

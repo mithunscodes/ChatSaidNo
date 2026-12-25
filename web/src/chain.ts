@@ -93,5 +93,11 @@ export class ChatSaidNo {
 
   async chat(chat: ChatId): Promise<Chat> { return tidyChat(await this.read('chat', { chat: raw(chat) })); }
   async asked(chat: ChatId, ask: number): Promise<Ask> { return tidyAsk(await this.read('asked', { chat: raw(chat), ask })); }
-  async scope(chat: ChatId, ask: number): Promise<Uint8Array> { return new Uint8Array(await this.read<Uint8Array>('scope', { chat: raw(chat), ask })); }
+  /** The number a vote is tied to. Same sum as the contract's `scope`, done here to save a trip. */
+  async scope(chat: ChatId, ask: number): Promise<Uint8Array> {
+    const n = new Uint8Array(4); new DataView(n.buffer).setUint32(0, ask);
+    const h = new Uint8Array(await crypto.subtle.digest('SHA-256', new Uint8Array([...new Address(this.id).toScVal().toXDR(), ...raw(chat), ...n])));
+    return new Uint8Array([0, ...h.slice(0, 31)]);
+  }
+  async scopeOnStellar(chat: ChatId, ask: number): Promise<Uint8Array> { return new Uint8Array(await this.read<Uint8Array>('scope', { chat: raw(chat), ask })); }
 }

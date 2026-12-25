@@ -134,7 +134,7 @@ export async function room(root: HTMLElement, id: string, inviteFromLink?: strin
   function ballot(n: number, a: Ask): void {
     tray.innerHTML = `<p class="score"><b>${a.yes} yes, ${a.no} no.</b> Your vote is secret.</p><div class="votes"><button class="no" id="no">${NO}</button><button class="yes" id="yes">${YES}</button></div>`;
     const cast = (yes: boolean) => (e: Event) => busy(e.target as HTMLButtonElement, 'Locking your vote…', async say => {
-      const [at, poster] = await Promise.all([scope(n), stranger()]), v = await secretVote(friend!, c.friends, at, yes, anyReply(yes), files);
+      const [at, poster] = await Promise.all([scope(n), stranger()]), v = await secretVote(friend!, c.friends, at, yes, anyReply(yes), await files());
       say('Stellar is checking it…');
       await app.vote(poster, id, n, v);
       me.voted = { ...me.voted, [n]: true };
@@ -153,7 +153,7 @@ export async function room(root: HTMLElement, id: string, inviteFromLink?: strin
         const left = me.pretend!.filter(s => !used(n!).includes(s)), who = left[Math.floor(Math.random() * left.length)];
         if (!who) throw new Error('All your pretend friends have voted. Real ones still can.');
         const yes = Math.random() < 0.4, [at, poster] = await Promise.all([scope(n!), stranger()]);
-        await app.vote(poster, id, n!, await secretVote(newFriend(who), c.friends, at, yes, anyReply(yes), files));
+        await app.vote(poster, id, n!, await secretVote(newFriend(who), c.friends, at, yes, anyReply(yes), await files()));
         spent.set(n!, [...used(n!), who]);
         await refresh();
       }));

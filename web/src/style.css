@@ -14,7 +14,7 @@ a { color: inherit; }
 .stage { grid-template-rows: 1fr 1fr; row-gap: 1.5rem; } .stage:has(#more:empty), .stage:not(:has(#more)) { grid-template-rows: 1fr; } .stage:has(#more:empty) .pitch, .stage:not(:has(#more)) .pitch { align-content: center; }
 #more:empty { display: none; }
 .mark { font-weight: 800; text-decoration: none; font-size: 1.125rem; justify-self: start; }
-h1 { margin: 0; font-weight: 900; font-size: clamp(2.5rem, 6.4vw, 5.5rem); line-height: .95; letter-spacing: -.035em; text-wrap: balance; }
+h1 { margin: 0; font-weight: 900; font-size: clamp(2.5rem, 6.4vw, 4.75rem); line-height: .95; letter-spacing: -.035em; text-wrap: balance; }
 h2 { margin: 0; font-size: 1.5rem; font-weight: 800; }
 p { margin: 0; }
 .pitch > p { font-size: 1.25rem; max-width: 34ch; }

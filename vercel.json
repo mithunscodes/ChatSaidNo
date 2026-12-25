@@ -3,5 +3,6 @@
   "framework": "vite",
   "installCommand": "npm ci",
   "buildCommand": "npm run build",
-  "outputDirectory": "dist"
+  "outputDirectory": "dist",
+  "headers": [{ "source": "/semaphore-4.(wasm|zkey)", "headers": [{ "key": "Cache-Control", "value": "public, max-age=604800" }] }]
 }
