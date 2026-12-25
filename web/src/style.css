@@ -1,17 +1,17 @@
 /* It's a group chat, so the talk is in the phone's own font. Everything else was drawn with one marker pen. */
 :root {
-  color-scheme: light dark;
-  --back: light-dark(#fff, #0b1620);
-  --ink: light-dark(#0c1a26, #f3f7fa);
-  --soft: light-dark(#55646f, #9fb2c0);
-  --line: light-dark(#d5dde3, #23394a);
-  --wall: light-dark(#7fd0ff, #0f2c44);
-  --doodle: light-dark(#5bbcf3, #1a405e);
-  --theirs: light-dark(#fff, #20394d);
+  color-scheme: dark;
+  --back: #0b1620;
+  --ink: #f3f7fa;
+  --soft: #9fb2c0;
+  --line: #23394a;
+  --wall: #0f2c44;
+  --doodle: #1a405e;
+  --theirs: #28475e;
   --mine: #ffdd33;
-  --go: light-dark(#0c1a26, #f3f7fa);
-  --red: light-dark(#e8210c, #ff4632);
-  --green: light-dark(#0b8040, #3ed07a);
+  --go: #f3f7fa;
+  --red: #ff4632;
+  --green: #3ed07a;
   --no: #e2230e;
   --yes: #0b8040;
   --side: max(0.8rem, calc((100% - 38rem) / 2));
@@ -49,7 +49,7 @@ dd {
   margin: 0;
 }
 :focus-visible {
-  outline: 3px solid light-dark(#0b5fd6, #ffdd33);
+  outline: 3px solid #ffdd33;
   outline-offset: 2px;
 }
 .sr {
@@ -211,13 +211,13 @@ nav > *:hover {
   color: var(--soft);
 }
 [data-who='Jay'] {
-  color: light-dark(#b04a00, #ffb35c);
+  color: #ffb35c;
 }
 [data-who='Sam'] {
-  color: light-dark(#00717f, #59d3bd);
+  color: #59d3bd;
 }
 [data-who='Noor'] {
-  color: light-dark(#b3187a, #ff9ccf);
+  color: #ff9ccf;
 }
 .bubble {
   position: relative;
@@ -286,7 +286,7 @@ nav > *:hover {
 }
 .pen.pointed {
   position: absolute;
-  left: -0.65em;
+  left: -0.52em;
   top: -0.5em;
   height: 2.3em;
   stroke-width: 7;
@@ -663,7 +663,7 @@ input:not([type='radio']),
 select {
   min-height: max(2.75rem, 2.4em);
   padding: 0.3em 0.8em;
-  border: 1px solid light-dark(#8e8e93, #6c6c70);
+  border: 1px solid #6c6c70;
   border-radius: 1.2em;
   background: var(--back);
 }
@@ -683,7 +683,7 @@ label > input:not([type='radio']) {
   min-height: max(2.75rem, 2.4em);
   padding: 0 0.9em;
   border-radius: 1.2em;
-  background: light-dark(#e6edf2, #20394d);
+  background: #20394d;
   cursor: pointer;
 }
 .pick input:checked + span {
@@ -691,7 +691,7 @@ label > input:not([type='radio']) {
   color: #0c1a26;
 }
 .pick input:focus-visible + span {
-  outline: 3px solid light-dark(#0b5fd6, #ffdd33);
+  outline: 3px solid #ffdd33;
   outline-offset: 2px;
 }
 .hint,
