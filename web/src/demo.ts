@@ -3,10 +3,11 @@
 import { Keypair } from '@stellar/stellar-sdk';
 import address from './address.json';
 import { ChatSaidNo, UNIT, clock, explain, receipt, stranger, syncClock, type Ask, type Done } from './chain.ts';
+import { ballots, burst } from './ballot.ts';
 import { $, ChatView, frame, money, safe, scrawl, stake, wait } from './dom.ts';
 import { hide, hideName, newFriend, secretVote, type Files, type Friend } from './secret.ts';
 import { pop, squeak, tick, wake } from './sound.ts';
-import { NO, YES, after, anyReply, argument, readReply, replyNumber, type Line } from './words.ts';
+import { after, anyReply, argument, readReply, replyNumber, type Line } from './words.ts';
 
 /** The two files that make proofs. Fetched once when the page opens, so a tap never waits for the network. */
 const once = async (name: string) => {
@@ -138,11 +139,12 @@ export async function opening(root: HTMLElement): Promise<void> {
     pop();
     chat.secret(r.text, r.yes);
   }
-  tray.innerHTML = `<div id="score"></div><div class="votes"><button class="no" id="no">${NO}</button><button class="yes" id="yes">${YES}</button></div>`;
+  tray.innerHTML = `<div id="score"></div>${ballots('Jay')}`;
   const choose = (yes: boolean | undefined) => {
     if (!picked) {
       picked = true;
       wake();
+      if (yes !== undefined) burst($(yes ? '#yes' : '#no'), yes);
       finish(yes);
     }
   };

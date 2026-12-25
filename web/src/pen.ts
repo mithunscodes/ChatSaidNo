@@ -45,6 +45,51 @@ export function scratchedOut(): string {
   const wide = Math.round(74 + Math.random() * 34);
   return svg({ box: [wide + 6, 26], strokes: [scribble(wide, 25, 5.5, 5)] }, 'scratch');
 }
+/** Only the letters the buttons need. Anything else is set in plain type instead. */
+const LETTERS: Record<string, [wide: number, ...strokes: string[]]> = {
+  A: [84, 'M6 96C18 64 32 32 44 4C56 34 66 66 76 94', 'M20 64C36 58 52 56 66 58'],
+  C: [84, 'M74 18C52 -4 12 14 10 50C8 92 52 104 78 80'],
+  E: [74, 'M64 8C44 4 28 6 12 12C8 40 8 66 14 92C32 96 50 94 68 88', 'M12 52C28 46 44 46 58 48'],
+  H: [82, 'M12 6C8 36 8 66 12 96', 'M70 2C66 34 66 64 70 94', 'M12 54C30 48 52 46 68 48'],
+  K: [82, 'M14 4C8 36 8 66 12 96', 'M72 6C54 26 36 42 16 54C36 64 56 78 76 94'],
+  L: [66, 'M14 4C8 36 8 66 12 92C32 94 48 92 60 86'],
+  M: [98, 'M8 96C8 64 12 34 20 8C28 30 36 48 46 62C56 46 66 28 76 4C82 34 86 64 88 94'],
+  N: [92, 'M10 96C6 66 10 34 18 8C32 40 52 70 70 90C70 62 74 32 82 4'],
+  O: [92, 'M52 6C22 2 6 28 8 54C10 86 36 100 58 92C86 82 92 44 78 20C68 4 46 2 32 14'],
+  T: [80, 'M4 14C28 6 52 4 76 8', 'M41 10C37 38 37 68 41 96'],
+};
+const line = (text: string): { wide: number; drawn: string } => {
+  let x = 0,
+    drawn = '';
+  [...text].forEach((c, i) => {
+    if (c === ' ') return void (x += 34);
+    const [wide, ...ds] = LETTERS[c];
+    const tilt = `translate(${x} ${[0, 5, -3, 3][i % 4]}) rotate(${[-2, 2, -1, 3][i % 4]} 40 50)`;
+    drawn += `<g transform="${tilt}">${ds.map((d) => `<path d="${d}"/>`).join('')}</g>`;
+    x += wide + 13;
+  });
+  return { wide: x - 13, drawn };
+};
+/** Written by hand: the last word big, whatever comes before it small and on top. */
+export function lettering(label: string): string {
+  const text = label.toUpperCase();
+  if ([...text].some((c) => c !== ' ' && !LETTERS[c])) return `<span>${label}</span>`;
+  const words = text.split(' '),
+    big = line(words.pop()!),
+    small = words.length ? line(words.join(' ')) : undefined,
+    shrink = small ? Math.min(0.56, big.wide / small.wide) : 0,
+    down = small ? 100 * shrink + 20 : 0;
+  return `<svg class="letters" viewBox="-8 -8 ${big.wide + 16} ${down + 116}" aria-hidden="true">${small ? `<g transform="scale(${shrink.toFixed(3)})" stroke-width="24">${small.drawn}</g>` : ''}<g transform="translate(0 ${down.toFixed()})" stroke-width="18">${big.drawn}</g></svg>`;
+}
+/** A patch of colour, filled in with the side of the marker. */
+export const patch = () => {
+  const off = (n: number) => (Math.random() - 0.5) * n;
+  let d = 'M12 20';
+  for (let x = 16; x < 292; x += 13)
+    d += `L${(x + 9 + off(3)).toFixed(1)} ${(13 + off(7)).toFixed(1)}L${(x + off(3)).toFixed(1)} ${(87 + off(7)).toFixed(1)}`;
+  return `<svg class="patch" viewBox="0 0 300 100" preserveAspectRatio="none" aria-hidden="true"><path d="${d}" pathLength="1"/></svg>`;
+};
+
 /** What a friend draws on your screenshot when they have a point to make. */
 export const pointed = svg(
   {

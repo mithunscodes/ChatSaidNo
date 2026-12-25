@@ -71,6 +71,14 @@ export function face(name: string, sad = false): string {
   const f = faceOf(name);
   return sticker(f.skin, f.hair, lines([...(sad ? EYES.crying : f.eyes), ...(sad ? MOUTH.wobble : f.mouth)]));
 }
+const HAT = 'M27 40C8 36 6 12 28 12C34 -6 66 -8 73 9C94 9 94 34 77 38L75 50L29 51L27 40';
+/** The same face, in a chef's hat, tossing an egg. */
+export function cooking(name: string): string {
+  const { skin } = faceOf(name),
+    pan = 'M66 82C70 104 124 104 130 80C112 88 84 88 66 82',
+    white = 'M70 80C64 70 78 60 90 65C100 56 124 60 122 72C128 82 116 86 100 85C86 87 74 87 70 80';
+  return `<svg class="face chef" viewBox="-6 -10 166 114" aria-hidden="true"><g class="edge">${lines([HEAD, HAT, pan, 'M130 82L156 72'])}</g><path d="${HEAD}" fill="${skin}"/><path d="${HAT}" fill="#fff"/>${lines(['M30 42C44 38 60 37 75 40', ...EYES.happy, ...MOUTH.grin])}<g class="egg"><path d="${white}" fill="#fff" stroke-width="4.5"/><path d="M88 74C88 66 106 65 107 73C107 81 88 82 88 74" fill="#ffb800" stroke="none"/></g><path d="${pan}" fill="#0c1a26"/><path d="M130 82L156 72" stroke-width="9"/></svg>`;
+}
 /** Somebody. That's all anyone gets. */
 export const nobody = () =>
   sticker('#fff', [], `<path class="over" d="${scribble(70, 40, 8.5, 9)}" transform="translate(15 34) rotate(-4)"/>`);

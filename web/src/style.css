@@ -384,27 +384,133 @@ nav > *:hover {
 .votes {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 0.6em;
+  gap: 0.7em;
+  margin-top: 0.7em; /* room for the hats */
 }
 .votes button {
-  min-height: 3.5em;
-  padding: 0.3em;
-  border-radius: 1.15em;
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(0.25em, 1.4vw, 0.9em);
+  min-width: 0;
+  height: 4.3em;
+  padding: 0 0.35em;
   font-weight: 700;
-  font-size: 1.15em;
   line-height: 1.1;
   color: #fff;
+  transition: scale 0.15s;
+}
+.votes button > * {
+  pointer-events: none;
 }
 .votes .no {
-  background: var(--no);
+  --patch: var(--no);
+  rotate: -1.2deg;
 }
 .votes .yes {
-  background: var(--yes);
+  --patch: var(--yes);
+  rotate: 0.9deg;
+}
+/* While your vote is on its way the drawing gives way to a line of text. */
+.votes button:disabled:not(:has(.patch)) {
+  border-radius: 1em;
+  background: var(--patch);
+}
+.patch {
+  position: absolute;
+  z-index: -1;
+  inset: -0.25em 0;
+  width: 100%;
+  height: calc(100% + 0.5em);
+  fill: none;
+  stroke: var(--patch);
+  stroke-width: 21;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.patch path {
+  stroke-dasharray: 1 1;
+  animation: draw-in 0.55s ease-out backwards;
+}
+.votes .yes .patch path {
+  animation-delay: 0.25s;
+}
+.letters {
+  flex: none;
+  height: 2.35em;
+  fill: none;
+  stroke: #fff;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  overflow: visible;
+}
+.yes .letters {
+  height: 3.1em;
+}
+.votes .face {
+  position: static;
+  flex: none;
+  width: 4.3em;
+  margin-top: -1.3em;
+}
+.votes .chef {
+  width: 6.2em;
+}
+@media (max-width: 34rem) {
+  .votes .face {
+    width: 3.5em;
+  }
+  .votes .chef {
+    width: 4.5em;
+    margin-left: -0.3em;
+  }
+  .letters {
+    height: 1.95em;
+  }
+  .yes .letters {
+    height: 2.2em;
+  }
+}
+/* No, no, no. */
+.no .face {
+  animation: shake-head 2.6s 0.8s infinite ease-in-out;
+}
+.egg {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: toss 2.2s 0.9s infinite cubic-bezier(0.3, 0, 0.7, 1);
+}
+.votes button:hover,
+.votes button:focus-visible {
+  scale: 1.04;
+}
+.votes button:hover .face {
+  animation-duration: 0.9s;
+}
+.votes button:hover .egg {
+  animation-duration: 0.95s;
+}
+.burst {
+  position: fixed;
+  z-index: 2;
+  pointer-events: none;
+}
+.burst i {
+  position: absolute;
+  font-size: 1.7em;
+  font-style: normal;
+  line-height: 1;
+  margin: -0.5em;
+  animation: fly 0.95s cubic-bezier(0.1, 0.7, 0.4, 1) both;
 }
 .late button {
   animation: wobble 0.45s infinite ease-in-out;
 }
-.votes button:active,
+.votes button:active {
+  scale: 0.92;
+}
 .go:active,
 .say:active {
   scale: 0.97;
@@ -623,6 +729,53 @@ label > input:not([type='radio']) {
     opacity: 0;
     scale: 0.7;
     translate: 0 0.6em;
+  }
+}
+@keyframes draw-in {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+@keyframes shake-head {
+  0%,
+  50%,
+  100% {
+    transform: none;
+  }
+  8%,
+  24%,
+  40% {
+    transform: translateX(-0.22em) rotate(-9deg);
+  }
+  16%,
+  32% {
+    transform: translateX(0.22em) rotate(9deg);
+  }
+}
+@keyframes toss {
+  0%,
+  52%,
+  100% {
+    transform: none;
+  }
+  8% {
+    transform: translateY(5px);
+  }
+  30% {
+    transform: translateY(-92px) rotate(-190deg);
+  }
+  46% {
+    transform: translateY(0) rotate(-360deg);
+  }
+}
+@keyframes fly {
+  60% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    translate: var(--x) var(--y);
+    rotate: var(--spin);
   }
 }
 @keyframes fall {

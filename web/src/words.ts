@@ -1,6 +1,6 @@
 // The voice of the app, in one place. Slang ages fast, so this is the file to change.
-export const YES = 'Let them cook 🍳',
-  NO = 'Nah 💀';
+export const YES = 'Let them cook',
+  NO = 'Nah';
 
 /** Ready-made replies that can go with a secret vote. The number goes on chain, so only add at the end. */
 export const replies: { yes: string[]; no: string[] } = {

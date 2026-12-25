@@ -164,7 +164,7 @@ export async function busy(
   doing: string,
   job: (say: (s: string) => void) => Promise<void>,
 ): Promise<void> {
-  const was = b.textContent!;
+  const was = b.innerHTML;
   wake();
   b.disabled = true;
   b.textContent = doing;
@@ -179,7 +179,7 @@ export async function busy(
   }
   if (b.isConnected) {
     b.disabled = false;
-    b.textContent = was;
+    b.innerHTML = was;
   }
 }
 

@@ -1,12 +1,13 @@
 // A real chat of your own: invite friends, ask, vote, save.
 import { Keypair } from '@stellar/stellar-sdk';
 import { UNIT, clock, explain, stranger, syncClock, type Ask, type Chat } from './chain.ts';
+import { ballots, burst } from './ballot.ts';
 import { app, files } from './demo.ts';
 import { $, ChatView, NAMES, busy, frame, money, nameBox, safe, scrawl, stake, type Thing } from './dom.ts';
 import { hide, hideName, newFriend, readName, secretVote, unhide } from './secret.ts';
 import { pop } from './sound.ts';
 import { keep, load, myName } from './store.ts';
-import { NO, YES, anyReply, pretend, readReply } from './words.ts';
+import { anyReply, pretend, readReply } from './words.ts';
 
 const units = (v: bigint) => Number(v / 10_000n) / 1000,
   link = (invite: string) => `${location.origin}${location.pathname}#/in/${invite}`;
@@ -263,9 +264,13 @@ export async function room(root: HTMLElement, id: string, inviteFromLink?: strin
   }
 
   function ballot(n: number, a: Ask, w: Thing): void {
-    tray.innerHTML = `${stake(w, money(units(a.price)), `${a.yes} yes, ${a.no} no so far.`, `Nobody sees how you vote. Ends ${moment(a.closes)}.`)}<div class="votes"><button class="no" id="no">${NO}</button><button class="yes" id="yes">${YES}</button></div>`;
-    const cast = (yes: boolean) => (e: Event) =>
-      busy(e.target as HTMLButtonElement, 'Scratching your name out…', async (say) => {
+    tray.innerHTML = `${stake(w, money(units(a.price)), `${a.yes} yes, ${a.no} no so far.`, `Nobody sees how you vote. Ends ${moment(a.closes)}.`)}${ballots(names[0])}`;
+    const cast = (yes: boolean) => (e: Event) => {
+      const tapped = e.currentTarget as HTMLButtonElement,
+        other = $<HTMLButtonElement>(yes ? '#no' : '#yes');
+      other.disabled = true; // one answer each
+      burst(tapped, yes);
+      return busy(tapped, 'Scratching your name out…', async (say) => {
         const [at, poster] = await Promise.all([scope(n), stranger()]),
           v = await secretVote(friend!, c.friends, at, yes, anyReply(yes), await files());
         say('Stellar is checking it…');
@@ -274,7 +279,10 @@ export async function room(root: HTMLElement, id: string, inviteFromLink?: strin
         keep(id, me);
         await refresh();
         draw(true);
+      }).finally(() => {
+        other.disabled = false;
       });
+    };
     $('#no').onclick = cast(false);
     $('#yes').onclick = cast(true);
   }
