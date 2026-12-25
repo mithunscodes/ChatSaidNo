@@ -31,6 +31,12 @@ export function explain(e: unknown): string {
   return /fetch|network|timeout|load failed/i.test(text) ? 'Stellar did not answer. Try again.' : text.split('\n')[0].slice(0, 160);
 }
 
+/** Seconds by Stellar's clock, because the one on somebody's laptop can be minutes out. */
+let drift = 0;
+export const clock = (): number => Date.now() / 1000 + drift;
+const setClock = (stellar: number): void => { const d = stellar - Date.now() / 1000; drift = Math.abs(d) > 20 ? d : 0; };
+export const syncClock = async (): Promise<void> => setClock(Number((await server.getLatestLedger()).closeTime));
+
 const raw = (chat: ChatId) => Keypair.fromPublicKey(chat).rawPublicKey();
 const wanted = (w: Want) => ({ ...w, seconds: BigInt(w.seconds) });
 const tidyChat = (c: any): Chat => ({ owner: c.owner, pot: c.pot, saved: c.saved, until: Number(c.until), friends: c.friends.map((f: Uint8Array) => new Uint8Array(f)), started: !!c.group, asks: c.asks });
@@ -65,6 +71,7 @@ export class ChatSaidNo {
       const got = await server.getTransaction(sent.hash);
       if (got.status === rpc.Api.GetTransactionStatus.NOT_FOUND) continue;
       if (got.status !== rpc.Api.GetTransactionStatus.SUCCESS) { if (tries > 1) return this.send(as, name, args, tries - 1); throw new Error('Stellar is very busy right now. Try again.'); }
+      setClock(Number(got.latestLedgerCloseTime));
       const out = tx.options.parseResultXdr(got.returnValue);
       return { value: out?.unwrap ? out.unwrap() : out, hash: sent.hash, fee: Number(got.resultXdr.feeCharged) / 1e7, instructions: tx.simulationData.transactionData.resources.instructions };
     }

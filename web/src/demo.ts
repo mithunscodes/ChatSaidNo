@@ -2,7 +2,7 @@
 // this page opens a real chat on Stellar's test network, and your tap is a real secret vote in it.
 import { Keypair } from '@stellar/stellar-sdk';
 import address from './address.json';
-import { ChatSaidNo, UNIT, explain, receipt, stranger, type Ask, type Done } from './chain.ts';
+import { ChatSaidNo, UNIT, clock, explain, receipt, stranger, syncClock, type Ask, type Done } from './chain.ts';
 import { $, ChatView, money, safe, stamp, wait } from './dom.ts';
 import { hide, newFriend, secretVote, type Friend } from './secret.ts';
 import { chime, pop, slam, tick, wake } from './sound.ts';
@@ -16,11 +16,11 @@ type Ready = { chat: string; me: Friend; codes: Uint8Array[]; scope: Uint8Array;
 /** Open a real chat, ask to buy the sneakers, and cast the two pretend friends' real votes. */
 async function setUp(say: (s: string) => void): Promise<Ready> {
   say('Opening a real chat on Stellar…');
-  const [owner, shop, poster] = await Promise.all([stranger(), stranger(), stranger()]);
+  const [owner, shop, poster] = await Promise.all([stranger(), stranger(), stranger(), syncClock()]);
   const invite = Keypair.random(), me = newFriend(), sam = newFriend(), noor = newFriend(), codes = [me, sam, noor].map(f => f.code);
   const words = await hide({ item: 'Sneakers', excuse: 'I had a hard week', face: '👟' }, invite.rawSecretKey());
   const chat = invite.publicKey();
-  await app.openAgain(owner, chat, Math.floor(Date.now() / 1000) + 7 * 86400, codes, BigInt(POT) * UNIT, { price: BigInt(PRICE) * UNIT, to: shop.publicKey(), words, seconds: 120 });
+  await app.openAgain(owner, chat, Math.floor(clock()) + 7 * 86400, codes, BigInt(POT) * UNIT, { price: BigInt(PRICE) * UNIT, to: shop.publicKey(), words, seconds: 120 });
   const scope = await app.scope(chat, 0);
   say('Two real secret votes are going in…');
   const votes = await Promise.all([secretVote(noor, codes, scope, true, 0, files), secretVote(sam, codes, scope, false, replyNumber(false, 2), files)]);
@@ -66,7 +66,7 @@ export async function opening(root: HTMLElement): Promise<void> {
   $('#yes').onclick = () => choose(true);
   const count = () => {
     if (picked || !here()) return;
-    const left = Math.max(0, now.closes - Math.floor(Date.now() / 1000));
+    const left = Math.max(0, now.closes - Math.floor(clock()));
     $('#score').innerHTML = `<b>1 yes, 1 no.</b> ${left}s left. Silence means no.`;
     if (!left) return choose(undefined);
     if (left <= 10) tick();
@@ -101,9 +101,12 @@ export async function opening(root: HTMLElement): Promise<void> {
       stamp(phone, words.stamp, words.under, ok);
       phone.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
       tray.innerHTML = '';
-      live.innerHTML = `Really happened, on Stellar’s test network. <a href="${receipt(done.hash)}" target="_blank" rel="noreferrer">See the receipt</a>`;
+      live.innerHTML = `Jay, Sam and Noor are pretend. The vote is real. <a href="${receipt(done.hash)}" target="_blank" rel="noreferrer">See the receipt</a>`;
       after(ok, yes, done, tag);
-    } catch (e) { failed(e); }
+    } catch (e) {
+      if (yes !== undefined && clock() >= now.closes - 3) return finish(undefined); // tapped as the time ran out
+      failed(e);
+    }
   }
 
   function after(ok: boolean, yes: boolean | undefined, done: Done<Ask>, tag: string): void {

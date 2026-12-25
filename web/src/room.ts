@@ -1,6 +1,6 @@
 // A real chat of your own: invite friends, ask, vote, save.
 import { Keypair } from '@stellar/stellar-sdk';
-import { UNIT, explain, stranger, type Ask, type Chat } from './chain.ts';
+import { UNIT, clock, explain, stranger, syncClock, type Ask, type Chat } from './chain.ts';
 import { app, files } from './demo.ts';
 import { $, ChatView, money, safe, stamp } from './dom.ts';
 import { hide, newFriend, secretVote, unhide } from './secret.ts';
@@ -36,9 +36,9 @@ export function start(root: HTMLElement): void {
     e.preventDefault();
     const amount = Math.round(+$<HTMLInputElement>('#amount').value), days = +$<HTMLInputElement>('[name=days]:checked').value;
     busy($<HTMLButtonElement>('#open'), 'Getting you test money…', async say => {
-      const [owner, shop] = await Promise.all([stranger(), stranger()]), invite = Keypair.random(), chat = invite.publicKey();
+      const [owner, shop] = await Promise.all([stranger(), stranger(), syncClock()]), invite = Keypair.random(), chat = invite.publicKey();
       say('Opening the chat…');
-      await app.open(owner, chat, Math.floor(Date.now() / 1000) + days * 86400);
+      await app.open(owner, chat, Math.floor(clock()) + days * 86400);
       const mine: Mine = { invite: invite.secret(), owner: owner.secret(), shop: shop.secret() };
       keep(chat, mine);
       say('Filling the pot…');
@@ -53,7 +53,7 @@ export async function room(root: HTMLElement, id: string, inviteFromLink?: strin
   root.innerHTML = '<p class="loading">Opening the chat…</p>';
   const page = root.firstElementChild!;
   try {
-    c = await app.chat(id);
+    [c] = await Promise.all([app.chat(id), syncClock()]);
     if (!mine && inviteFromLink) mine = { invite: inviteFromLink };
   } catch (e) { root.innerHTML = `<p class="loading">${safe(explain(e))} <a href="#/">Go back</a></p>`; return; }
   if (!page.isConnected) return;
@@ -91,7 +91,7 @@ export async function room(root: HTMLElement, id: string, inviteFromLink?: strin
   }
 
   function draw(force = false): void {
-    const now = Date.now() / 1000, open = [...asks].filter(([, k]) => k.a.state === 'voting'), late = open.filter(([, k]) => k.a.closes < now - 6), live = open.find(([n, k]) => k.a.closes >= now && !me.voted?.[n]);
+    const now = clock(), open = [...asks].filter(([, k]) => k.a.state === 'voting'), late = open.filter(([, k]) => k.a.closes < now - 6), live = open.find(([n, k]) => k.a.closes >= now && !me.voted?.[n]);
     const look = JSON.stringify([c.started, c.friends.length, String(c.pot), String(c.saved), open.map(([n, k]) => [n, k.a.yes, k.a.no]), late.length, live?.[0], me.voted, !!me.friend, now > c.until]);
     if (look === drawn && !force) return;
     drawn = look;
@@ -111,7 +111,7 @@ export async function room(root: HTMLElement, id: string, inviteFromLink?: strin
     const short = Math.max(0, 3 - c.friends.length);
     tray.innerHTML = `<p class="score"><b>${c.friends.length} in.</b> ${short ? `You need ${short} more.` : 'You can start, or wait for more.'} Four or more keeps votes properly secret.</p>
       <div class="row"><button class="go" id="copy">Copy invite link</button><button class="next" id="pretend">Add pretend friends</button></div>${short ? '' : '<button class="go wide" id="begin">Start. No more friends after this</button>'}`;
-    $('#copy').onclick = async () => { await navigator.clipboard.writeText(link(me.invite)); $('#copy').textContent = 'Copied. Send it to them'; };
+    $('#copy').onclick = async () => { try { await navigator.clipboard.writeText(link(me.invite)); $('#copy').textContent = 'Copied. Send it to them'; } catch { prompt('Send this to your friends', link(me.invite)); } };
     $('#pretend').onclick = e => busy(e.target as HTMLButtonElement, 'They’re joining…', async () => {
       const poster = await stranger();
       for (let i = 0; i < Math.max(short, 1); i++) { const f = newFriend(); await app.join(poster, invite, f.code); me.pretend = [...me.pretend ?? [], f.secret]; keep(id, me); await refresh(); }
@@ -120,7 +120,7 @@ export async function room(root: HTMLElement, id: string, inviteFromLink?: strin
   }
 
   function arrive(): void {
-    if (friend) { tray.innerHTML = '<p class="score">You’re in. The chat starts once everyone has joined.</p>'; return; }
+    if (friend) { tray.innerHTML = `<p class="score"><b>You’re in. ${c.friends.length} so far.</b> Count heads before you vote. More friends than you know about? They added a fake one to say yes.</p>`; return; }
     tray.innerHTML = '<p class="score">They want you to stop them buying dumb things. Your votes are always secret, even from them.</p><button class="go wide" id="join">I’m in</button>';
     $('#join').onclick = e => busy(e.target as HTMLButtonElement, 'Joining…', async () => {
       const f = newFriend();
