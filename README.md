@@ -67,7 +67,7 @@ Details that took some care:
 npm run check:testnet
 ```
 
-This runs a whole chat on testnet in about a minute. It also tries to cheat: voting twice, flipping a vote, voting as an outsider, reusing an old vote, joining with a fake invite, and taking the money early. Each one must be refused.
+This runs a whole chat on testnet in about a minute and a half. It also tries to cheat: voting twice, flipping a vote, voting as an outsider, reusing an old vote, joining with a fake invite, and taking the money early. Each one must be refused.
 
 With [Rust](https://rustup.rs) installed, this runs 17 contract tests against real proofs:
 
@@ -90,6 +90,7 @@ The contract is in [`contracts/chat/src/lib.rs`](contracts/chat/src/lib.rs) and 
 - **It can't check what you really bought.** You could say "groceries" and pay your own second wallet.
 - **You could invite yourself.** The owner could join as a fake friend and vote yes. Friends see how many are in the chat, so the page tells them to count heads.
 - **It hides you from your friends, not from the network.** Your browser posts your vote directly, so the server that receives it can see your internet address. A version for real money needs a relay.
+- **Friends get ten minutes, and no alert.** They need the page open to see that you've asked. After ten minutes, silence is a no.
 - **Your vote lives in your browser.** Clear it and you can't vote in that chat any more. Silence counts as no.
 - **It hasn't been audited.** Testnet only. Don't put real money in it.
 
