@@ -1,12 +1,13 @@
 // Small sounds made on the spot: a pop for messages, a marker pen, a thud for a no, a chime for a yes.
+import { icon } from './doodles.ts';
+
 let ctx: AudioContext | undefined;
 export let on = true;
 export const setSound = (v: boolean) => {
   on = v;
 };
-/** Words where there is room for them, a speaker on a phone. */
 export const soundLabel = () =>
-  `<span class="wide-only">Sound ${on ? 'on' : 'off'}</span><span class="slim-only" role="img" aria-label="Sound ${on ? 'on' : 'off'}">${on ? '🔊' : '🔇'}</span>`;
+  `${icon(on ? 'loud' : 'quiet')}<span class="wide-only">Sound ${on ? 'on' : 'off'}</span>`;
 const now = () => {
   ctx ??= new AudioContext();
   return ctx;

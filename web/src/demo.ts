@@ -4,8 +4,11 @@ import { Keypair } from '@stellar/stellar-sdk';
 import address from './address.json';
 import { ChatSaidNo, UNIT, clock, explain, receipt, stranger, syncClock, type Ask, type Done } from './chain.ts';
 import { ballots, burst } from './ballot.ts';
+import { outlined, solid } from './buttons.ts';
+import { guilty, icon, innocent } from './doodles.ts';
 import { $, ChatView, frame, money, safe, scrawl, stake, wait } from './dom.ts';
 import { hide, hideName, newFriend, secretVote, type Files, type Friend } from './secret.ts';
+import { myName } from './store.ts';
 import { pop, squeak, tick, wake } from './sound.ts';
 import { after, anyReply, argument, readReply, replyNumber, type Line } from './words.ts';
 
@@ -170,7 +173,7 @@ export async function opening(root: HTMLElement): Promise<void> {
 
   function failed(e: unknown): void {
     console.error(e);
-    tray.innerHTML = `<p class="oops">${safe(explain(e))}</p><button class="go" id="retry">Try again</button>`;
+    tray.innerHTML = `<p class="oops">${safe(explain(e))}</p><button class="go" id="retry">${solid('Try again', icon('again'))}</button>`;
     $('#retry').onclick = () => opening(root);
   }
 
@@ -218,8 +221,7 @@ export async function opening(root: HTMLElement): Promise<void> {
     const lines = after[ok ? 'yes' : yes === undefined ? 'silent' : 'no'];
     await talk(lines.first);
     if (!here()) return;
-    tray.innerHTML =
-      '<p>They’re all looking at you.</p><div class="row"><button class="say" id="deny">not me</button><button class="say" id="confess">it was me</button></div>';
+    tray.innerHTML = `<p>They’re all looking at you.</p><div class="row"><button class="go" id="deny">${solid('Not me', innocent(myName()))}</button><button class="go" id="confess">${solid('It was me', guilty(myName()))}</button></div>`;
     const answer = (text: string, then: Line[]) => async () => {
       tray.innerHTML = '';
       pop(true);
@@ -232,10 +234,10 @@ export async function opening(root: HTMLElement): Promise<void> {
     $('#confess').onclick = answer('it was me', lines.confessed);
 
     function last(): void {
-      tray.innerHTML = `<div class="row"><a class="go" href="#/new">Start one with your friends</a>${tag ? '<button class="plain" id="saw">What did Stellar see?</button>' : ''}<button class="plain" id="again">Play again</button></div>`;
+      tray.innerHTML = `<div class="row"><a class="go" href="#/new">${solid('Start your own', icon('add'))}</a>${tag ? `<button class="plain" id="saw">${outlined('What Stellar saw', icon('eye'))}</button>` : ''}<button class="plain" id="again">${outlined('Again', icon('again'))}</button></div>`;
       $('#again').onclick = () => opening(root);
       document.querySelector<HTMLButtonElement>('#saw')?.addEventListener('click', (e) => {
-        (e.target as HTMLElement).remove();
+        (e.currentTarget as HTMLElement).remove();
         chat.aside(
           `<dl><dt>Vote</dt><dd>${yes ? 'Yes' : 'No'}, from someone in this chat</dd><dt>Who</dt><dd>Stellar doesn’t know. It checked a proof that the voter is in this chat, and the proof doesn’t say which one</dd><dt>Sent by</dt><dd>A new wallet, used once</dd><dt>Voted before?</dt><dd>No. A second vote would carry the same tag, <code>${tag.slice(0, 12)}</code>, and get refused</dd><dt>Cost</dt><dd>${done.fee.toFixed(4)} XLM</dd></dl>`,
         );

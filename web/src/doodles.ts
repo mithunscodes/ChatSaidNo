@@ -79,6 +79,33 @@ export function cooking(name: string): string {
     white = 'M70 80C64 70 78 60 90 65C100 56 124 60 122 72C128 82 116 86 100 85C86 87 74 87 70 80';
   return `<svg class="face chef" viewBox="-6 -10 166 114" aria-hidden="true"><g class="edge">${lines([HEAD, HAT, pan, 'M130 82L156 72'])}</g><path d="${HEAD}" fill="${skin}"/><path d="${HAT}" fill="#fff"/>${lines(['M30 42C44 38 60 37 75 40', ...EYES.happy, ...MOUTH.grin])}<g class="egg"><path d="${white}" fill="#fff" stroke-width="4.5"/><path d="M88 74C88 66 106 65 107 73C107 81 88 82 88 74" fill="#ffb800" stroke="none"/></g><path d="${pan}" fill="#0c1a26"/><path d="M130 82L156 72" stroke-width="9"/></svg>`;
 }
+/** You, saying it wasn't you. */
+export function innocent(name: string): string {
+  const f = faceOf(name);
+  return sticker(
+    f.skin,
+    [...f.hair, 'M28 -8C32 -19 70 -20 74 -9C70 1 34 2 28 -8'],
+    lines([...EYES.happy, ...MOUTH.smile]),
+  );
+}
+/** You, saying it was. */
+export function guilty(name: string): string {
+  const f = faceOf(name),
+    horns = ['M25 30C12 22 8 8 14 -6C22 4 34 10 42 20', 'M76 29C89 21 93 7 87 -7C79 3 67 9 59 19'];
+  return sticker(
+    f.skin,
+    horns,
+    `${horns.map((d) => `<path d="${d}" fill="#e2230e"/>`).join('')}${lines(['M26 46L44 54', 'M75 44L58 53', 'M36 58L36 61', 'M66 57L66 60', ...MOUTH.grin])}`,
+  );
+}
+/** A completely real friend. */
+export const disguised = () =>
+  sticker(
+    '#a9e34b',
+    HAIR.fringe,
+    `${lines(['M24 52C24 39 46 39 46 52C46 66 24 66 24 52', 'M56 52C56 39 78 39 78 52C78 66 56 66 56 52', 'M46 50L56 50', 'M49 56C41 71 62 71 54 56'])}<path d="M51 75C40 67 29 73 24 83C37 86 48 84 51 78C55 84 66 85 78 81C73 72 62 67 51 75" fill="#0c1a26"/>`,
+  );
+
 /** Somebody. That's all anyone gets. */
 export const nobody = () =>
   sticker('#fff', [], `<path class="over" d="${scribble(70, 40, 8.5, 9)}" transform="translate(15 34) rotate(-4)"/>`);
@@ -222,6 +249,30 @@ const WALL: [x: number, y: number, turn: number, ...strokes: string[]][] = [
   // star
   [470, 350, 0, 'M32 2L40 24L64 24L46 38L54 62L32 48L12 62L18 38L2 24L24 24L32 2'],
 ];
+const ICONS = {
+  ask: [
+    'M50 8C18 8 6 36 8 54C12 84 36 94 56 92C84 88 94 62 90 42C86 20 66 6 44 9',
+    'M36 38C40 24 64 24 62 42C60 54 50 52 50 64',
+    'M50 77L51 78',
+  ],
+  add: [
+    'M14 16C40 10 66 10 88 16C94 36 92 54 88 70C72 74 56 75 44 75L24 92L26 74C20 73 16 72 13 70C7 52 8 34 14 14',
+    'M50 28L50 59',
+    'M34 43L66 43',
+  ],
+  loud: ['M10 38L30 38L54 16L54 84L30 62L10 62L10 36', 'M68 36C76 44 76 56 68 64', 'M80 24C96 40 96 60 80 76'],
+  quiet: ['M10 38L30 38L54 16L54 84L30 62L10 62L10 36', 'M68 39L92 63', 'M92 39L68 63'],
+  plane: ['M6 50L94 10L68 90L44 62L6 50', 'M44 62L92 12', 'M44 62L42 88L55 74'],
+  house: ['M6 50L50 12L94 50', 'M19 42C17 60 17 74 19 90L81 90C83 74 83 58 81 42', 'M42 90L42 64L59 64L59 90'],
+  again: ['M84 42C74 12 32 8 17 36C4 66 30 94 58 88C70 85 78 78 83 68', 'M92 20L85 45L62 38'],
+  eye: ['M5 50C26 18 74 18 95 50C74 82 26 82 5 50', 'M50 36C35 36 35 64 50 64C65 64 65 36 48 36'],
+  code: ['M30 24L7 50L30 76', 'M70 24L93 50L70 76', 'M59 14L41 86'],
+  paper: ['M22 8L78 8L78 92L64 82L50 92L36 82L22 92L22 6', 'M37 30L63 30', 'M37 50L63 50'],
+  coin: ['M50 8C18 8 6 36 8 54C12 84 36 94 56 92C84 88 94 62 90 42C86 20 66 6 44 9', 'M50 30L50 71', 'M30 50L71 50'],
+};
+export const icon = (what: keyof typeof ICONS) =>
+  `<svg class="icon" viewBox="0 0 100 100" aria-hidden="true">${lines(ICONS[what])}</svg>`;
+
 /** One tile of wallpaper. It is used as a stencil, so the colour comes from the stylesheet. */
 export const wallpaper = (): string => {
   const drawn = WALL.map(

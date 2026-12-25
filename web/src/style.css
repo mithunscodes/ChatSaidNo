@@ -9,7 +9,6 @@
   --doodle: #1a405e;
   --theirs: #28475e;
   --mine: #ffdd33;
-  --go: #f3f7fa;
   --red: #ff4632;
   --green: #3ed07a;
   --no: #e2230e;
@@ -121,29 +120,57 @@ h1 a {
 nav {
   flex: none;
   display: flex;
-  gap: 1.1em;
+  gap: 1.2em;
   font-size: 0.8em;
+  font-weight: 600;
 }
 nav > * {
-  display: grid;
-  place-items: center;
+  display: flex;
+  align-items: center;
+  gap: 0.4em;
   min-height: 2.75rem;
   padding: 0;
   color: var(--soft);
   text-decoration: none;
+  transition: color 0.15s;
 }
 nav > *:hover {
-  color: var(--ink);
+  color: var(--mine);
 }
-.slim-only {
-  display: none;
+.icon {
+  flex: none;
+  width: 1.35em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 10;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  overflow: visible;
+}
+nav > *:hover .icon,
+.go:hover .icon,
+.plain:hover .icon,
+.go:hover .face,
+.plain:hover .face {
+  animation: wobble 0.4s 2 ease-in-out;
 }
 @media (max-width: 34rem) {
-  .wide-only {
+  nav {
+    gap: 0.9em;
+  }
+  nav .icon {
+    width: 1.6em;
+  }
+  #how .icon {
     display: none;
   }
-  .slim-only {
-    display: inline;
+  /* Out of sight, but still read out. */
+  .wide-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
   }
 }
 .pin {
@@ -157,8 +184,12 @@ nav > *:hover {
   padding: 0.5em var(--side) 0.6em;
 }
 .pin p {
-  flex: 1 1 14em;
+  flex: 1 1 11em;
   text-wrap: pretty;
+}
+.pin .plain {
+  font-size: 0.8em;
+  padding-inline: 0.8em;
 }
 
 .talk {
@@ -523,39 +554,86 @@ nav > *:hover {
 .votes button:active {
   scale: 0.92;
 }
-.go:active,
-.say:active {
-  scale: 0.97;
-}
+/* Every other button: a patch of marker to press, or a line drawn round the second choice. */
 .go,
-.say,
-.plain {
-  display: inline-grid;
-  place-items: center;
-  min-height: max(2.75rem, 2.4em);
-  padding: 0.35em 1em;
-  border-radius: 1.2em;
+.plain,
+.pick > span {
+  position: relative;
+  isolation: isolate;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55em;
+  min-height: max(2.75rem, 2.7em);
+  padding: 0.4em 0.9em;
+  font-weight: 600;
   text-align: center;
   text-decoration: none;
+  cursor: pointer;
+  transition: scale 0.15s;
 }
 .go {
-  background: var(--go);
-  color: var(--back);
-}
-.say {
-  background: var(--mine);
+  --patch: var(--mine);
   color: #0c1a26;
 }
-.go {
-  font-weight: 600;
+.go:hover,
+.plain:hover,
+.pick > span:hover {
+  scale: 1.04;
 }
-.say {
-  min-width: 6em;
+.go:hover {
+  --patch: #ffe866;
 }
-.plain {
-  padding-inline: 0.3em;
-  text-decoration: underline;
-  text-underline-offset: 0.2em;
+.go:active,
+.plain:active,
+.pick > span:active {
+  scale: 0.95;
+}
+.go .patch,
+.pick .patch {
+  inset: -0.12em -0.1em;
+  width: calc(100% + 0.2em);
+  height: calc(100% + 0.24em);
+}
+.go .face,
+.plain .face {
+  position: static;
+  flex: none;
+  width: 2.5em;
+  margin: -0.7em 0 -0.4em -0.35em;
+}
+.hand {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.22em 0.3em;
+}
+.hand svg {
+  height: 0.94em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 17;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  overflow: visible;
+}
+.outline {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: var(--soft);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  overflow: visible;
+}
+.outline path {
+  vector-effect: non-scaling-stroke;
+}
+.plain:hover .outline {
+  stroke: var(--mine);
 }
 .wide {
   width: 100%;
@@ -723,8 +801,8 @@ input:not([type='radio']),
 select {
   min-height: max(2.75rem, 2.4em);
   padding: 0.3em 0.8em;
-  border: 1px solid #6c6c70;
-  border-radius: 1.2em;
+  border: 2px solid #5d7384;
+  border-radius: 0.6em 0.35em 0.7em 0.3em / 0.35em 0.7em 0.4em 0.6em; /* no two corners alike */
   background: var(--back);
 }
 input:not([type='radio']) {
@@ -737,22 +815,27 @@ label > input:not([type='radio']) {
   position: absolute;
   opacity: 0;
 }
-.pick span {
-  display: grid;
-  place-items: center;
-  min-height: max(2.75rem, 2.4em);
-  padding: 0 0.9em;
-  border-radius: 1.2em;
-  background: #20394d;
-  cursor: pointer;
+.pick > span {
+  --patch: var(--mine);
+}
+.pick .patch,
+.pick input:checked + span .outline {
+  display: none;
 }
 .pick input:checked + span {
-  background: var(--mine);
   color: #0c1a26;
+}
+.pick input:checked + span .patch {
+  display: block;
 }
 .pick input:focus-visible + span {
   outline: 3px solid #ffdd33;
   outline-offset: 2px;
+}
+input:focus,
+select:focus {
+  border-color: var(--mine);
+  outline: none;
 }
 .hint,
 .old {
@@ -773,6 +856,9 @@ label > input:not([type='radio']) {
   scrollbar-width: none;
 }
 .faces button {
+  transition:
+    scale 0.15s,
+    rotate 0.15s;
   flex: none;
   width: max(2.75rem, 2em);
   height: max(2.75rem, 2em);
@@ -781,6 +867,8 @@ label > input:not([type='radio']) {
   border-radius: 0.6em;
 }
 .faces button[aria-pressed='true'] {
+  border-radius: 46% 54% 50% 50% / 54% 46% 56% 44%;
+  rotate: -6deg;
   background: var(--mine);
 }
 

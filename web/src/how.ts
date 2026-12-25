@@ -1,6 +1,7 @@
 // "How it works". It opens over the chat instead of replacing it, so nobody loses their place in the demo.
 import address from './address.json';
-import { face, nobody } from './doodles.ts';
+import { outlined, solid } from './buttons.ts';
+import { face, icon, nobody } from './doodles.ts';
 import { scratchedOut } from './pen.ts';
 
 const said = (who: string, text: string) =>
@@ -19,7 +20,7 @@ export function how(): void {
     </ol>
     <div class="fine-print">
       <p>A contract on Stellar holds the pot and counts the votes. Every vote comes with a zero-knowledge proof that it’s from somebody in the chat, without saying who. There’s no server of ours and no admin, so nobody can peek or overrule the chat.</p>
-      <div class="row"><button class="go" id="how-done">Back to the chat</button><a class="plain" href="https://github.com/mithunscodes/ChatSaidNo" target="_blank" rel="noreferrer">Read the code</a><a class="plain" href="https://stellar.expert/explorer/testnet/contract/${address.contract}" target="_blank" rel="noreferrer">See the contract</a></div>
+      <div class="row"><button class="go" id="how-done">${solid('Back to the chat')}</button><a class="plain" href="https://github.com/mithunscodes/ChatSaidNo" target="_blank" rel="noreferrer">${outlined('The code', icon('code'))}</a><a class="plain" href="https://stellar.expert/explorer/testnet/contract/${address.contract}" target="_blank" rel="noreferrer">${outlined('The contract', icon('paper'))}</a></div>
     </div>`;
   const leave = () => el.close();
   el.addEventListener('close', () => {
@@ -28,7 +29,7 @@ export function how(): void {
   });
   // A tap outside closes it. The box has no padding, so only the outside can be the dialog itself.
   el.addEventListener('click', (e) => {
-    if (e.target === el || (e.target as HTMLElement).id === 'how-done') leave();
+    if (e.target === el || (e.target as HTMLElement).closest('#how-done')) leave();
   });
   addEventListener('hashchange', leave);
   document.body.append(el);

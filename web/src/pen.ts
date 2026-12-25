@@ -45,18 +45,42 @@ export function scratchedOut(): string {
   const wide = Math.round(74 + Math.random() * 34);
   return svg({ box: [wide + 6, 26], strokes: [scribble(wide, 25, 5.5, 5)] }, 'scratch');
 }
-/** Only the letters the buttons need. Anything else is set in plain type instead. */
+/** The handwriting: how wide each letter is, then the strokes. Anything missing is set in plain type instead. */
 const LETTERS: Record<string, [wide: number, ...strokes: string[]]> = {
   A: [84, 'M6 96C18 64 32 32 44 4C56 34 66 66 76 94', 'M20 64C36 58 52 56 66 58'],
+  B: [76, 'M14 6C10 36 10 66 14 94', 'M12 8C44 -2 66 12 56 32C50 44 32 48 16 48C46 44 72 52 66 74C60 94 34 98 14 92'],
   C: [84, 'M74 18C52 -4 12 14 10 50C8 92 52 104 78 80'],
+  D: [84, 'M14 6C10 36 10 66 14 94', 'M10 8C50 0 78 20 76 50C74 82 44 98 12 92'],
   E: [74, 'M64 8C44 4 28 6 12 12C8 40 8 66 14 92C32 96 50 94 68 88', 'M12 52C28 46 44 46 58 48'],
+  F: [68, 'M64 8C44 4 28 6 12 12C8 40 8 68 12 96', 'M12 50C28 44 42 44 56 47'],
+  G: [88, 'M74 20C54 -6 12 12 10 50C8 92 54 106 76 82C78 74 78 66 77 56C68 54 58 55 48 57'],
   H: [82, 'M12 6C8 36 8 66 12 96', 'M70 2C66 34 66 64 70 94', 'M12 54C30 48 52 46 68 48'],
+  I: [24, 'M12 4C9 36 9 66 12 96'],
+  J: [62, 'M50 6C52 36 54 62 48 78C40 100 14 98 8 76'],
   K: [82, 'M14 4C8 36 8 66 12 96', 'M72 6C54 26 36 42 16 54C36 64 56 78 76 94'],
   L: [66, 'M14 4C8 36 8 66 12 92C32 94 48 92 60 86'],
   M: [98, 'M8 96C8 64 12 34 20 8C28 30 36 48 46 62C56 46 66 28 76 4C82 34 86 64 88 94'],
   N: [92, 'M10 96C6 66 10 34 18 8C32 40 52 70 70 90C70 62 74 32 82 4'],
   O: [92, 'M52 6C22 2 6 28 8 54C10 86 36 100 58 92C86 82 92 44 78 20C68 4 46 2 32 14'],
+  P: [70, 'M14 6C10 36 10 66 14 96', 'M12 8C46 -2 68 12 62 34C56 52 34 56 14 54'],
+  Q: [94, 'M52 6C22 2 6 28 8 54C10 86 36 100 58 92C86 82 92 44 78 20C68 4 46 2 32 14', 'M56 70C66 78 76 88 88 98'],
+  R: [78, 'M14 6C10 36 10 66 14 96', 'M12 8C46 -2 66 12 58 32C52 46 32 50 16 50C36 62 54 78 70 94'],
+  S: [68, 'M58 16C42 -4 8 6 12 28C16 48 60 44 58 70C56 98 18 102 6 80'],
   T: [80, 'M4 14C28 6 52 4 76 8', 'M41 10C37 38 37 68 41 96'],
+  U: [82, 'M12 6C6 40 8 94 40 94C72 94 74 46 70 4'],
+  V: [78, 'M6 6C16 38 28 68 40 94C50 64 62 34 72 4'],
+  W: [106, 'M6 8C12 40 20 70 30 92C38 68 46 46 54 28C62 50 70 72 80 92C88 64 94 34 100 4'],
+  X: [76, 'M8 8C28 36 50 66 70 94', 'M68 6C48 34 28 64 8 96'],
+  Y: [76, 'M6 6C16 24 26 40 38 50', 'M70 4C58 34 46 66 32 96'],
+  Z: [76, 'M8 10C28 6 48 6 68 8C48 36 26 64 8 90C30 94 50 92 72 88'],
+  0: [80, 'M42 6C14 4 6 34 8 56C10 84 28 98 46 92C70 84 74 48 66 26C60 10 48 4 34 8'],
+  1: [38, 'M6 24C14 18 20 12 24 4C21 36 21 66 24 96'],
+  ',': [22, 'M12 84C14 94 10 104 4 112'],
+  '.': [20, 'M10 92L11 93'],
+  '…': [80, 'M10 92L11 93', 'M38 92L39 93', 'M66 92L67 93'],
+  '?': [60, 'M6 22C10 -4 56 -2 52 28C48 48 28 48 28 68', 'M28 92L29 93'],
+  '!': [22, 'M11 4C9 30 9 50 11 66', 'M11 92L12 93'],
+  '’': [18, 'M10 2C12 12 10 20 6 26'],
 };
 const line = (text: string): { wide: number; drawn: string } => {
   let x = 0,
@@ -81,6 +105,21 @@ export function lettering(label: string): string {
     down = small ? 100 * shrink + 20 : 0;
   return `<svg class="letters" viewBox="-8 -8 ${big.wide + 16} ${down + 116}" aria-hidden="true">${small ? `<g transform="scale(${shrink.toFixed(3)})" stroke-width="24">${small.drawn}</g>` : ''}<g transform="translate(0 ${down.toFixed()})" stroke-width="18">${big.drawn}</g></svg>`;
 }
+/** A label in the same handwriting, one word at a time so it can wrap like any other text. */
+export function handwritten(label: string): string {
+  const text = label.toUpperCase();
+  if ([...text].some((c) => c !== ' ' && !LETTERS[c])) return `<span>${label}</span>`;
+  const words = text.split(' ').map((w) => {
+    const { wide, drawn } = line(w);
+    return `<svg viewBox="-9 -9 ${wide + 18} 122" aria-hidden="true">${drawn}</svg>`;
+  });
+  return `<span class="hand">${words.join('')}</span><span class="sr">${label}</span>`;
+}
+/** Once round the edge, not quite meeting where it started. */
+export const outline = () => {
+  const o = (n: number) => (n + (Math.random() - 0.5) * 5).toFixed(1);
+  return `<svg class="outline" viewBox="0 0 300 100" preserveAspectRatio="none" aria-hidden="true"><path d="M14 ${o(9)}C100 ${o(4)} 210 ${o(5)} 290 ${o(10)}C298 ${o(38)} 297 ${o(66)} 291 ${o(91)}C200 ${o(97)} 100 ${o(96)} 9 ${o(91)}C3 ${o(64)} 3 ${o(36)} 10 ${o(4)}"/></svg>`;
+};
 /** A patch of colour, filled in with the side of the marker. */
 export const patch = () => {
   const off = (n: number) => (Math.random() - 0.5) * n;

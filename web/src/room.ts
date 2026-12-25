@@ -2,7 +2,9 @@
 import { Keypair } from '@stellar/stellar-sdk';
 import { UNIT, clock, explain, stranger, syncClock, type Ask, type Chat } from './chain.ts';
 import { ballots, burst } from './ballot.ts';
+import { outlined, relabel, solid } from './buttons.ts';
 import { app, files } from './demo.ts';
+import { disguised, icon } from './doodles.ts';
 import { $, ChatView, NAMES, busy, frame, money, nameBox, safe, scrawl, stake, type Thing } from './dom.ts';
 import { hide, hideName, newFriend, readName, secretVote, unhide } from './secret.ts';
 import { pop } from './sound.ts';
@@ -169,24 +171,24 @@ export async function room(root: HTMLElement, id: string, inviteFromLink?: strin
             : owner
               ? `<b>${left} in the pot.</b> ${until}`
               : `<b>${them()} put ${left} in a pot</b> and can’t spend it without asking the chat.`
-    }</p>${owner && unlocked && c.pot + c.saved ? '<button class="go" id="home">Take it all home</button>' : home ? '<a class="go" href="#/new">Start a new chat</a>' : owner && !unlocked ? '<button class="plain" id="more-money">Add 1,000</button>' : ''}`;
+    }</p>${owner && unlocked && c.pot + c.saved ? `<button class="go" id="home">${solid('Take it all home', icon('house'))}</button>` : home ? `<a class="go" href="#/new">${solid('Start a new chat', icon('add'))}</a>` : owner && !unlocked ? `<button class="plain" id="more-money">${outlined('Add 1,000', icon('coin'))}</button>` : ''}`;
     document.querySelector<HTMLButtonElement>('#more-money')?.addEventListener('click', (e) =>
-      busy(e.target as HTMLButtonElement, 'Adding it…', async () => {
+      busy(e.currentTarget as HTMLButtonElement, 'Adding it…', async () => {
         await app.topUp(await stranger(), id, 1000n * UNIT);
         await refresh();
       }),
     );
     document.querySelector<HTMLButtonElement>('#home')?.addEventListener('click', (e) =>
-      busy(e.target as HTMLButtonElement, 'Bringing it home…', async () => {
+      busy(e.currentTarget as HTMLButtonElement, 'Bringing it home…', async () => {
         await app.takeHome(owner!, id);
         await refresh();
       }),
     );
     if (!c.started) return owner ? gather() : arrive();
     if (late.length) {
-      tray.innerHTML = '<button class="go" id="late">Time’s up. See the answer</button>';
+      tray.innerHTML = `<p><b>Time’s up.</b></p><button class="go" id="late">${solid('See the answer', icon('eye'))}</button>`;
       $('#late').onclick = (e) =>
-        busy(e.target as HTMLButtonElement, 'Silence means no…', async () => {
+        busy(e.currentTarget as HTMLButtonElement, 'Silence means no…', async () => {
           await app.timeUp(await stranger(), id, late[0][0]);
           await refresh();
         });
@@ -199,8 +201,8 @@ export async function room(root: HTMLElement, id: string, inviteFromLink?: strin
 
   function gather(): void {
     const short = Math.max(0, 3 - c.friends.length);
-    tray.innerHTML = `<p>${!c.friends.length ? '<b>Nobody’s here yet.</b> You need three friends to start. Four or more keeps the votes properly secret.' : short ? `<b>${c.friends.length} in, ${short} to go.</b> Four or more keeps the votes properly secret.` : `<b>${c.friends.length} in.</b> Start now, or wait for more.`}</p>
-      <div class="row"><button class="go" id="copy">${canShare ? 'Send the invite' : 'Copy invite link'}</button><button class="plain" id="pretend">Add pretend friends</button></div>${short ? '' : '<button class="go wide" id="begin">Start (nobody can join after this)</button>'}`;
+    tray.innerHTML = `<p>${!c.friends.length ? '<b>Nobody’s here yet.</b> You need three friends to start. Four or more keeps the votes properly secret.' : short ? `<b>${c.friends.length} in, ${short} to go.</b> Four or more keeps the votes properly secret.` : `<b>${c.friends.length} in.</b> Start now, or wait for more. Nobody can join once it starts.`}</p>
+      <div class="row"><button class="go" id="copy">${solid(canShare ? 'Send the invite' : 'Copy invite link', icon('plane'))}</button><button class="plain" id="pretend">${outlined('Add pretend friends', disguised())}</button></div>${short ? '' : `<button class="go wide" id="begin">${solid('Start')}</button>`}`;
     $('#copy').onclick = async () => {
       if (canShare)
         return void navigator
@@ -212,13 +214,13 @@ export async function room(root: HTMLElement, id: string, inviteFromLink?: strin
           .catch(() => {});
       try {
         await navigator.clipboard.writeText(link(me.invite));
-        $('#copy').textContent = 'Copied. Send it to them';
+        relabel($('#copy'), 'Copied!');
       } catch {
         prompt('Send this to your friends', link(me.invite));
       }
     };
     $('#pretend').onclick = (e) =>
-      busy(e.target as HTMLButtonElement, 'They’re joining…', async () => {
+      busy(e.currentTarget as HTMLButtonElement, 'They’re joining…', async () => {
         const poster = await stranger();
         for (let i = 0; i < Math.max(short, 1); i++) {
           const f = newFriend();
@@ -234,7 +236,7 @@ export async function room(root: HTMLElement, id: string, inviteFromLink?: strin
         }
       });
     document.querySelector<HTMLButtonElement>('#begin')?.addEventListener('click', (e) =>
-      busy(e.target as HTMLButtonElement, 'Locking the list…', async () => {
+      busy(e.currentTarget as HTMLButtonElement, 'Locking the list…', async () => {
         await app.start(owner!, id);
         await refresh();
       }),
@@ -247,7 +249,7 @@ export async function room(root: HTMLElement, id: string, inviteFromLink?: strin
       return;
     }
     if (tray.querySelector('#name')) return; // someone else joined while you were typing
-    tray.innerHTML = `<form id="enter" class="ask"><p><b>${them()} wants you to stop them buying dumb things.</b> ${NAMES}</p>${nameBox('Your name')}<button class="go wide" id="join">I’m in</button></form>`;
+    tray.innerHTML = `<form id="enter" class="ask"><p><b>${them()} wants you to stop them buying dumb things.</b> ${NAMES}</p>${nameBox('Your name')}<button class="go wide" id="join">${solid('I’m in')}</button></form>`;
     $<HTMLFormElement>('#enter').onsubmit = (e) => {
       e.preventDefault();
       const name = myName($<HTMLInputElement>('#name').value.trim());
@@ -291,9 +293,9 @@ export async function room(root: HTMLElement, id: string, inviteFromLink?: strin
     if (waiting) {
       const [n, { a, w }] = waiting,
         used = me.nudged?.[n] ?? [];
-      tray.innerHTML = `${stake(readable(w), money(units(a.price)), `${a.yes} yes, ${a.no} no so far.`, `You can’t see who. Ends ${moment(a.closes)}.`)}${me.pretend?.length ? '<button class="plain wide" id="nudge">Let a pretend friend vote</button>' : ''}`;
+      tray.innerHTML = `${stake(readable(w), money(units(a.price)), `${a.yes} yes, ${a.no} no so far.`, `You can’t see who. Ends ${moment(a.closes)}.`)}${me.pretend?.length ? `<button class="plain wide" id="nudge">${outlined('Make a friend vote', disguised())}</button>` : ''}`;
       document.querySelector<HTMLButtonElement>('#nudge')?.addEventListener('click', (e) =>
-        busy(e.target as HTMLButtonElement, 'Someone is voting…', async () => {
+        busy(e.currentTarget as HTMLButtonElement, 'Someone is voting…', async () => {
           const left = me.pretend!.filter((s) => !used.includes(s)),
             who = left[Math.floor(Math.random() * left.length)];
           if (!who) throw new Error('All your pretend friends have voted. Real ones still can.');
@@ -320,7 +322,7 @@ export async function room(root: HTMLElement, id: string, inviteFromLink?: strin
     tray.innerHTML = `<form id="want" class="ask"><div class="faces" role="group" aria-label="Picture">${FACES.map((f, i) => `<button type="button" aria-pressed="${!i}" data-f="${f}">${f}</button>`).join('')}</div>
       <div class="two"><input id="item" maxlength="40" placeholder="What is it?" aria-label="What is it?" required><input id="price" type="number" min="1" max="${Math.floor(units(c.pot))}" placeholder="How much?" aria-label="How much?" inputmode="numeric" required></div>
       <input id="excuse" maxlength="90" placeholder="Your excuse" aria-label="Your excuse" required>
-      <label class="time">They have <select id="time">${TIMES.map(([s, t]) => `<option value="${s}">${t}</option>`).join('')}</select> to vote</label><button class="go wide" id="ask">Chat, should I buy this?</button></form>`;
+      <label class="time">They have <select id="time">${TIMES.map(([s, t]) => `<option value="${s}">${t}</option>`).join('')}</select> to vote</label><button class="go wide" id="ask">${solid('Chat, should I buy this?')}</button></form>`;
     tray.querySelectorAll<HTMLButtonElement>('.faces button').forEach((b) => {
       b.onclick = () => {
         face = b.dataset.f!;
