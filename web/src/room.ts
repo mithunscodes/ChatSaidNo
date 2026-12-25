@@ -9,7 +9,7 @@ import { keep, load, mineList, type Mine } from './store.ts';
 import { NO, YES, blocked, anyReply, bought, readReply } from './words.ts';
 
 type Words = { item: string; excuse: string; face: string };
-const units = (v: bigint) => Number(v / 10_000n) / 1000, link = (chat: number, invite: string) => `${location.origin}${location.pathname}#/chat/${chat}/${invite}`;
+const units = (v: bigint) => Number(v / 10_000n) / 1000, link = (invite: string) => `${location.origin}${location.pathname}#/in/${invite}`;
 const day = (t: number) => new Date(t * 1000).toLocaleDateString('en', { weekday: 'long', day: 'numeric', month: 'long' });
 const FACES = ['👟', '🎧', '🎮', '🍕', '👗', '📱', '🎟️', '💄', '🪑', '🛵', '☕', '🧸'];
 
@@ -27,7 +27,7 @@ async function busy(b: HTMLButtonElement, doing: string, job: (say: (s: string) 
 export function start(root: HTMLElement): void {
   const old = mineList();
   root.innerHTML = `<div class="stage"><section class="pitch"><a class="mark" href="#/">Chat Said No</a><h1>Put your money where your friends can see it.</h1><p>You can’t spend any of it without asking. More than half of them have to say yes, and silence means no.</p>
-    ${old.length ? `<p class="old">Your chats: ${old.map(c => `<a href="#/chat/${c}">chat ${c}</a>`).join(' ')}</p>` : ''}</section>
+    ${old.length ? `<p class="old">Your chats: ${old.map((c, i) => `<a href="#/chat/${c}">chat ${i + 1}</a>`).join(' ')}</p>` : ''}</section>
     <form class="phone sheet" id="form"><h2>New chat</h2>
       <label>How much goes in the pot?<input id="amount" type="number" min="1" max="9000" value="5000" inputmode="numeric" required></label>
       <fieldset><legend>When do you get back whatever’s left?</legend>${[[1, 'Tomorrow'], [7, 'In a week'], [30, 'In a month']].map(([d, t], i) => `<label class="pick"><input type="radio" name="days" value="${d}"${i === 1 ? ' checked' : ''}><span>${t}</span></label>`).join('')}</fieldset>
@@ -36,9 +36,9 @@ export function start(root: HTMLElement): void {
     e.preventDefault();
     const amount = Math.round(+$<HTMLInputElement>('#amount').value), days = +$<HTMLInputElement>('[name=days]:checked').value;
     busy($<HTMLButtonElement>('#open'), 'Getting you test money…', async say => {
-      const [owner, shop] = await Promise.all([stranger(), stranger()]), invite = Keypair.random();
+      const [owner, shop] = await Promise.all([stranger(), stranger()]), invite = Keypair.random(), chat = invite.publicKey();
       say('Opening the chat…');
-      const chat = (await app.open(owner, invite, Math.floor(Date.now() / 1000) + days * 86400)).value;
+      await app.open(owner, chat, Math.floor(Date.now() / 1000) + days * 86400);
       const mine: Mine = { invite: invite.secret(), owner: owner.secret(), shop: shop.secret() };
       keep(chat, mine);
       say('Filling the pot…');
@@ -48,13 +48,13 @@ export function start(root: HTMLElement): void {
   };
 }
 
-export async function room(root: HTMLElement, id: number, inviteFromLink?: string): Promise<void> {
+export async function room(root: HTMLElement, id: string, inviteFromLink?: string): Promise<void> {
   let mine = load(id), c: Chat;
   root.innerHTML = '<p class="loading">Opening the chat…</p>';
   const page = root.firstElementChild!;
   try {
     c = await app.chat(id);
-    if (!mine && inviteFromLink) mine = { invite: Keypair.fromSecret(inviteFromLink).secret() };
+    if (!mine && inviteFromLink) mine = { invite: inviteFromLink };
   } catch (e) { root.innerHTML = `<p class="loading">${safe(explain(e))} <a href="#/">Go back</a></p>`; return; }
   if (!page.isConnected) return;
   if (!mine) { root.innerHTML = '<p class="loading">You need an invite to see this chat. <a href="#/">Go back</a></p>'; return; }
@@ -67,12 +67,12 @@ export async function room(root: HTMLElement, id: number, inviteFromLink?: strin
   const asks = new Map<number, { a: Ask; w?: Words; shown: number; el?: HTMLElement; ended?: boolean }>();
   let drawn = '';
 
-  const scopes = new Map<number, Promise<Uint8Array>>(), scope = (a: number) => { if (!scopes.has(a)) scopes.set(a, app.scope(a)); return scopes.get(a)!; };
+  const scopes = new Map<number, Promise<Uint8Array>>(), scope = (a: number) => { if (!scopes.has(a)) scopes.set(a, app.scope(id, a)); return scopes.get(a)!; };
   const readable = (w?: Words) => w ?? { item: 'something', excuse: '', face: '🛍️' };
 
   async function refresh(first = false): Promise<void> {
     c = await app.chat(id);
-    const found = await Promise.all(c.asks.slice(-8).filter(n => { const k = asks.get(n); return !k || k.a.state === 'voting'; }).map(async n => [n, await app.asked(n)] as const));
+    const found = await Promise.all(Array.from({ length: c.asks }, (_, n) => n).slice(-8).filter(n => { const k = asks.get(n); return !k || k.a.state === 'voting'; }).map(async n => [n, await app.asked(id, n)] as const));
     if (!alive()) return;
     for (const [n, a] of found) {
       const k = asks.get(n) ?? { a, w: await unhide<Words>(a.words, key), shown: 0 };
@@ -101,7 +101,7 @@ export async function room(root: HTMLElement, id: number, inviteFromLink?: strin
       ${owner && now >= c.until && c.pot + c.saved ? '<button class="go" id="home">Take it all home</button>' : ''}`;
     document.querySelector<HTMLButtonElement>('#home')?.addEventListener('click', e => busy(e.target as HTMLButtonElement, 'Bringing it home…', async () => { await app.takeHome(owner!, id); await refresh(); }));
     if (!c.started) return owner ? gather() : arrive();
-    if (late.length) { tray.innerHTML = '<button class="go" id="late">Time’s up. See the answer</button>'; $('#late').onclick = e => busy(e.target as HTMLButtonElement, 'Silence means no…', async () => { await app.timeUp(await stranger(), late[0][0]); await refresh(); }); return; }
+    if (late.length) { tray.innerHTML = '<button class="go" id="late">Time’s up. See the answer</button>'; $('#late').onclick = e => busy(e.target as HTMLButtonElement, 'Silence means no…', async () => { await app.timeUp(await stranger(), id, late[0][0]); await refresh(); }); return; }
     if (live && friend && c.friends.some(f => f.join() === friend.code.join())) return ballot(live[0], live[1].a);
     if (owner) return composer(open.length > 0, open[0]?.[0]);
     tray.innerHTML = `<p class="score">${open.length ? 'Your vote is in. Nobody knows it was you.' : 'Waiting for them to want something.'}</p>`;
@@ -111,10 +111,10 @@ export async function room(root: HTMLElement, id: number, inviteFromLink?: strin
     const short = Math.max(0, 3 - c.friends.length);
     tray.innerHTML = `<p class="score"><b>${c.friends.length} in.</b> ${short ? `You need ${short} more.` : 'You can start, or wait for more.'} Four or more keeps votes properly secret.</p>
       <div class="row"><button class="go" id="copy">Copy invite link</button><button class="next" id="pretend">Add pretend friends</button></div>${short ? '' : '<button class="go wide" id="begin">Start. No more friends after this</button>'}`;
-    $('#copy').onclick = async () => { await navigator.clipboard.writeText(link(id, me.invite)); $('#copy').textContent = 'Copied. Send it to them'; };
+    $('#copy').onclick = async () => { await navigator.clipboard.writeText(link(me.invite)); $('#copy').textContent = 'Copied. Send it to them'; };
     $('#pretend').onclick = e => busy(e.target as HTMLButtonElement, 'They’re joining…', async () => {
       const poster = await stranger();
-      for (let i = 0; i < Math.max(short, 1); i++) { const f = newFriend(); await app.join(poster, id, f.code, invite); me.pretend = [...me.pretend ?? [], f.secret]; keep(id, me); await refresh(); }
+      for (let i = 0; i < Math.max(short, 1); i++) { const f = newFriend(); await app.join(poster, invite, f.code); me.pretend = [...me.pretend ?? [], f.secret]; keep(id, me); await refresh(); }
     });
     document.querySelector<HTMLButtonElement>('#begin')?.addEventListener('click', e => busy(e.target as HTMLButtonElement, 'Locking the list…', async () => { await app.start(owner!, id); await refresh(); }));
   }
@@ -124,7 +124,7 @@ export async function room(root: HTMLElement, id: number, inviteFromLink?: strin
     tray.innerHTML = '<p class="score">They want you to stop them buying dumb things. Your votes are always secret, even from them.</p><button class="go wide" id="join">I’m in</button>';
     $('#join').onclick = e => busy(e.target as HTMLButtonElement, 'Joining…', async () => {
       const f = newFriend();
-      await app.join(await stranger(), id, f.code, invite);
+      await app.join(await stranger(), invite, f.code);
       me.friend = f.secret;
       keep(id, me);
       room(root, id);
@@ -136,7 +136,7 @@ export async function room(root: HTMLElement, id: number, inviteFromLink?: strin
     const cast = (yes: boolean) => (e: Event) => busy(e.target as HTMLButtonElement, 'Locking your vote…', async say => {
       const [at, poster] = await Promise.all([scope(n), stranger()]), v = await secretVote(friend!, c.friends, at, yes, anyReply(yes), files);
       say('Stellar is checking it…');
-      await app.vote(poster, n, v);
+      await app.vote(poster, id, n, v);
       me.voted = { ...me.voted, [n]: true };
       keep(id, me);
       await refresh();
@@ -153,7 +153,7 @@ export async function room(root: HTMLElement, id: number, inviteFromLink?: strin
         const left = me.pretend!.filter(s => !used(n!).includes(s)), who = left[Math.floor(Math.random() * left.length)];
         if (!who) throw new Error('All your pretend friends have voted. Real ones still can.');
         const yes = Math.random() < 0.4, [at, poster] = await Promise.all([scope(n!), stranger()]);
-        await app.vote(poster, n!, await secretVote(newFriend(who), c.friends, at, yes, anyReply(yes), files));
+        await app.vote(poster, id, n!, await secretVote(newFriend(who), c.friends, at, yes, anyReply(yes), files));
         spent.set(n!, [...used(n!), who]);
         await refresh();
       }));

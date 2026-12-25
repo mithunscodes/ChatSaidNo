@@ -7,9 +7,11 @@ export const XLM = 'CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC';
 export const UNIT = 10_000_000n;
 export const receipt = (hash: string) => `https://stellar.expert/explorer/testnet/tx/${hash}`;
 
-export type Chat = { owner: string; pot: bigint; saved: bigint; until: number; friends: Uint8Array[]; started: boolean; asks: number[] };
+/** A chat is named by the public half of its invite key, as Stellar writes it: G… */
+export type ChatId = string;
+export type Chat = { owner: string; pot: bigint; saved: bigint; until: number; friends: Uint8Array[]; started: boolean; asks: number };
 export type State = 'voting' | 'bought' | 'blocked';
-export type Ask = { chat: number; price: bigint; to: string; words: Uint8Array; closes: number; yes: number; no: number; replies: number[]; state: State };
+export type Ask = { price: bigint; to: string; words: Uint8Array; closes: number; yes: number; no: number; replies: number[]; state: State };
 export type Want = { price: bigint; to: string; words: Uint8Array; seconds: number };
 export type Done<T> = { value: T; hash: string; fee: number; instructions: number };
 
@@ -29,6 +31,7 @@ export function explain(e: unknown): string {
   return /fetch|network|timeout|load failed/i.test(text) ? 'Stellar did not answer. Try again.' : text.split('\n')[0].slice(0, 160);
 }
 
+const raw = (chat: ChatId) => Keypair.fromPublicKey(chat).rawPublicKey();
 const wanted = (w: Want) => ({ ...w, seconds: BigInt(w.seconds) });
 const tidyChat = (c: any): Chat => ({ owner: c.owner, pot: c.pot, saved: c.saved, until: Number(c.until), friends: c.friends.map((f: Uint8Array) => new Uint8Array(f)), started: !!c.group, asks: c.asks });
 const tidyAsk = (a: any): Ask => ({ ...a, words: new Uint8Array(a.words), closes: Number(a.closes), state: (['voting', 'bought', 'blocked'] as const)[Number(a.state)] });
@@ -49,8 +52,9 @@ export class ChatSaidNo {
     const r = (await (await this.client())[name](args)).result;
     return r?.unwrap ? r.unwrap() : r;
   }
-  /** Try it for free first, so a refusal costs nothing, then post it and wait until Stellar has it. */
-  private async send<T>(as: Keypair, name: string, args: object): Promise<Done<T>> {
+  /** Try it for free first, so a refusal costs nothing, then post it and wait until Stellar has it.
+   *  If two votes land at the same moment one of them fails, so look again and post it once more. */
+  private async send<T>(as: Keypair, name: string, args: object, tries = 3): Promise<Done<T>> {
     const tx = await (await this.client(as))[name](args);
     tx.result?.unwrap?.();
     await tx.sign();
@@ -60,29 +64,27 @@ export class ChatSaidNo {
       await new Promise(r => setTimeout(r, 600));
       const got = await server.getTransaction(sent.hash);
       if (got.status === rpc.Api.GetTransactionStatus.NOT_FOUND) continue;
-      if (got.status !== rpc.Api.GetTransactionStatus.SUCCESS) throw new Error('Someone else’s vote landed at the same moment. Try again.');
+      if (got.status !== rpc.Api.GetTransactionStatus.SUCCESS) { if (tries > 1) return this.send(as, name, args, tries - 1); throw new Error('Stellar is very busy right now. Try again.'); }
       const out = tx.options.parseResultXdr(got.returnValue);
       return { value: out?.unwrap ? out.unwrap() : out, hash: sent.hash, fee: Number(got.resultXdr.feeCharged) / 1e7, instructions: tx.simulationData.transactionData.resources.instructions };
     }
     throw new Error('Stellar did not answer. Try again.');
   }
 
-  open(owner: Keypair, invite: Keypair, until: number) { return this.send<number>(owner, 'open', { owner: owner.publicKey(), token: XLM, invite: invite.rawPublicKey(), until: BigInt(until) }); }
-  openAgain(owner: Keypair, invite: Keypair, until: number, friends: Uint8Array[], amount: bigint, first: Want) { return this.send<number>(owner, 'open_again', { first: wanted(first), owner: owner.publicKey(), token: XLM, invite: invite.rawPublicKey(), until: BigInt(until), friends, amount }); }
-  join(poster: Keypair, chat: number, friend: Uint8Array, invite: Keypair) {
-    const n = new DataView(new ArrayBuffer(4));
-    n.setUint32(0, chat);
-    const message = new Uint8Array([...new TextEncoder().encode('chat-said-no:join'), ...new Address(this.id).toScVal().toXDR(), ...new Uint8Array(n.buffer), ...friend]);
+  open(owner: Keypair, chat: ChatId, until: number) { return this.send<void>(owner, 'open', { owner: owner.publicKey(), token: XLM, chat: raw(chat), until: BigInt(until) }); }
+  openAgain(owner: Keypair, chat: ChatId, until: number, friends: Uint8Array[], amount: bigint, first: Want) { return this.send<void>(owner, 'open_again', { owner: owner.publicKey(), token: XLM, chat: raw(chat), until: BigInt(until), friends, amount, first: wanted(first) }); }
+  join(poster: Keypair, invite: Keypair, friend: Uint8Array) {
+    const chat = invite.rawPublicKey(), message = new Uint8Array([...new TextEncoder().encode('chat-said-no:join'), ...new Address(this.id).toScVal().toXDR(), ...chat, ...friend]);
     return this.send<number>(poster, 'join', { chat, friend, invited: new Uint8Array(invite.sign(message as any)) });
   }
-  start(owner: Keypair, chat: number) { return this.send<void>(owner, 'start', { chat }); }
-  topUp(from: Keypair, chat: number, amount: bigint) { return this.send<bigint>(from, 'top_up', { chat, from: from.publicKey(), amount }); }
-  ask(owner: Keypair, chat: number, want: Want) { return this.send<number>(owner, 'ask', { chat, want: wanted(want) }); }
-  async vote(poster: Keypair, ask: number, ...ballots: Vote[]): Promise<Done<Ask>> { const r = await this.send<any>(poster, 'vote_together', { ask, ballots }); return { ...r, value: tidyAsk(r.value) }; }
-  async timeUp(poster: Keypair, ask: number): Promise<Done<Ask>> { const r = await this.send<any>(poster, 'time_up', { ask }); return { ...r, value: tidyAsk(r.value) }; }
-  takeHome(owner: Keypair, chat: number) { return this.send<bigint>(owner, 'take_home', { chat }); }
+  start(owner: Keypair, chat: ChatId) { return this.send<void>(owner, 'start', { chat: raw(chat) }); }
+  topUp(from: Keypair, chat: ChatId, amount: bigint) { return this.send<bigint>(from, 'top_up', { chat: raw(chat), from: from.publicKey(), amount }); }
+  ask(owner: Keypair, chat: ChatId, want: Want) { return this.send<number>(owner, 'ask', { chat: raw(chat), want: wanted(want) }); }
+  async vote(poster: Keypair, chat: ChatId, ask: number, ...ballots: Vote[]): Promise<Done<Ask>> { const r = await this.send<any>(poster, 'vote_together', { chat: raw(chat), ask, ballots }); return { ...r, value: tidyAsk(r.value) }; }
+  async timeUp(poster: Keypair, chat: ChatId, ask: number): Promise<Done<Ask>> { const r = await this.send<any>(poster, 'time_up', { chat: raw(chat), ask }); return { ...r, value: tidyAsk(r.value) }; }
+  takeHome(owner: Keypair, chat: ChatId) { return this.send<bigint>(owner, 'take_home', { chat: raw(chat) }); }
 
-  async chat(id: number): Promise<Chat> { return tidyChat(await this.read('chat', { id })); }
-  async asked(id: number): Promise<Ask> { return tidyAsk(await this.read('asked', { id })); }
-  async scope(ask: number): Promise<Uint8Array> { return new Uint8Array(await this.read<Uint8Array>('scope', { ask })); }
+  async chat(chat: ChatId): Promise<Chat> { return tidyChat(await this.read('chat', { chat: raw(chat) })); }
+  async asked(chat: ChatId, ask: number): Promise<Ask> { return tidyAsk(await this.read('asked', { chat: raw(chat), ask })); }
+  async scope(chat: ChatId, ask: number): Promise<Uint8Array> { return new Uint8Array(await this.read<Uint8Array>('scope', { chat: raw(chat), ask })); }
 }

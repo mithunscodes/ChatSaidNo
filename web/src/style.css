@@ -8,8 +8,11 @@ a { color: inherit; }
 :focus-visible { outline: 4px solid #2b59ff; outline-offset: 2px; }
 #app { min-height: 100%; }
 .loading { padding: 3rem 1.5rem; font-size: 1.25rem; }
-.stage { min-height: 100dvh; display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(20rem, 27rem); gap: clamp(2rem, 6vw, 6rem); align-items: center; max-width: 78rem; margin: 0 auto; padding: 1.5rem clamp(1rem, 4vw, 3rem); }
-.pitch { display: grid; gap: 1.1rem; align-content: center; }
+.stage { min-height: 100dvh; display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(20rem, 27rem); gap: clamp(2rem, 6vw, 6rem); align-content: center; max-width: 78rem; margin: 0 auto; padding: 1.5rem clamp(1rem, 4vw, 3rem); }
+.pitch { display: grid; gap: 1.1rem; align-content: end; }
+.phone { grid-column: 2; grid-row: 1 / span 2; align-self: center; }
+.stage { grid-template-rows: 1fr 1fr; row-gap: 1.5rem; } .stage:has(#more:empty), .stage:not(:has(#more)) { grid-template-rows: 1fr; } .stage:has(#more:empty) .pitch, .stage:not(:has(#more)) .pitch { align-content: center; }
+#more:empty { display: none; }
 .mark { font-weight: 800; text-decoration: none; font-size: 1.125rem; justify-self: start; }
 h1 { margin: 0; font-weight: 900; font-size: clamp(2.5rem, 6.4vw, 5.5rem); line-height: .95; letter-spacing: -.035em; text-wrap: balance; }
 h2 { margin: 0; font-size: 1.5rem; font-weight: 800; }
@@ -30,7 +33,7 @@ p { margin: 0; }
 .bubble b { display: block; font-size: .875rem; color: var(--soft); font-weight: 600; }
 .secret .bubble { background: var(--ink); color: #fff; }
 .secret .bubble b { color: #cfc6b2; }
-.secret em { display: inline-block; margin-top: .3rem; padding: .05rem .6rem; border-radius: 1rem; font-style: normal; font-weight: 800; color: #fff; }
+.secret em { display: inline-block; margin-inline-start: .55rem; padding: .05rem .6rem; border-radius: 1rem; font-style: normal; font-weight: 800; color: #fff; }
 em.yes { background: var(--yes); } em.no { background: var(--no); }
 .dots { display: flex; gap: .3rem; padding: .95rem 1rem; }
 .dots s { width: .5rem; height: .5rem; border-radius: 50%; background: #b7b0a0; animation: blink 1s infinite; }
@@ -94,8 +97,9 @@ label input:not([type=radio]) { margin-top: .4rem; font-size: 1.75rem; font-weig
 @keyframes slam { from { opacity: 0; scale: 2.6; } }
 @keyframes shake { 20% { translate: -.7rem .3rem; } 40% { translate: .6rem -.3rem; } 60% { translate: -.4rem .2rem; } 80% { translate: .2rem -.1rem; } }
 @media (max-width: 860px) {
-  .stage { grid-template-columns: minmax(0, 1fr); align-items: start; gap: 1rem; padding: 1rem 1rem 2rem; }
+  .stage, .stage:has(#more:empty), .stage:not(:has(#more)) { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto; align-content: start; gap: 1rem; padding: 1rem 1rem 2rem; }
   h1 { font-size: clamp(2.1rem, 10.5vw, 3.2rem); }
+  .phone { grid-column: 1; grid-row: auto; }
   .pitch { gap: .6rem; } .pitch > p { font-size: 1.0625rem; }
   .phone { height: calc(100dvh - 11.5rem); min-height: 31rem; box-shadow: .35rem .35rem 0 var(--ink); }
   .sheet { height: auto; min-height: 0; }

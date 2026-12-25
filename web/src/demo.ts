@@ -11,7 +11,7 @@ import { NO, YES, blocked, bought, anyReply, hunt, readReply, replyNumber } from
 export const files = { wasm: new URL('semaphore-4.wasm', document.baseURI).href, zkey: new URL('semaphore-4.zkey', document.baseURI).href };
 export const app = new ChatSaidNo(address.contract);
 const JAY = '#7c4dff', SAM = '#00a3c4', NOOR = '#ff7a1a', PRICE = 2400, POT = 5000;
-type Ready = { ask: number; me: Friend; codes: Uint8Array[]; scope: Uint8Array; poster: Keypair; closes: number; ahead: Ask };
+type Ready = { chat: string; me: Friend; codes: Uint8Array[]; scope: Uint8Array; poster: Keypair; closes: number; ahead: Ask };
 
 /** Open a real chat, ask to buy the sneakers, and cast the two pretend friends' real votes. */
 async function setUp(say: (s: string) => void): Promise<Ready> {
@@ -19,20 +19,21 @@ async function setUp(say: (s: string) => void): Promise<Ready> {
   const [owner, shop, poster] = await Promise.all([stranger(), stranger(), stranger()]);
   const invite = Keypair.random(), me = newFriend(), sam = newFriend(), noor = newFriend(), codes = [me, sam, noor].map(f => f.code);
   const words = await hide({ item: 'Sneakers', excuse: 'I had a hard week', face: '👟' }, invite.rawSecretKey());
-  const chat = (await app.openAgain(owner, invite, Math.floor(Date.now() / 1000) + 7 * 86400, codes, BigInt(POT) * UNIT, { price: BigInt(PRICE) * UNIT, to: shop.publicKey(), words, seconds: 120 })).value;
-  const ask = (await app.chat(chat)).asks[0], scope = await app.scope(ask);
+  const chat = invite.publicKey();
+  await app.openAgain(owner, chat, Math.floor(Date.now() / 1000) + 7 * 86400, codes, BigInt(POT) * UNIT, { price: BigInt(PRICE) * UNIT, to: shop.publicKey(), words, seconds: 120 });
+  const scope = await app.scope(chat, 0);
   say('Two real secret votes are going in…');
   const votes = await Promise.all([secretVote(noor, codes, scope, true, 0, files), secretVote(sam, codes, scope, false, replyNumber(false, 2), files)]);
-  const ahead = (await app.vote(shop, ask, ...votes)).value;
+  const ahead = (await app.vote(shop, chat, 0, ...votes)).value;
   say('Live on Stellar. Waiting for you.');
-  return { ask, me, codes, scope, poster, closes: ahead.closes, ahead };
+  return { chat, me, codes, scope, poster, closes: ahead.closes, ahead };
 }
 
 export async function opening(root: HTMLElement): Promise<void> {
   root.innerHTML = `<div class="stage">
-    <section class="pitch"><a class="mark" href="#/">Chat Said No</a><h1 id="head">Chat, should they buy this?</h1><p id="sub">Your friends vote in secret on what you buy. You’ll never know who said no.</p><div id="more"></div></section>
+    <section class="pitch"><a class="mark" href="#/">Chat Said No</a><h1 id="head">Chat, should they buy this?</h1><p id="sub">Your friends vote in secret on what you buy. You’ll never know who said no.</p></section>
     <section class="phone" id="phone"><header class="bar"><i class="face" style="--c:${JAY}">J</i><div><b>the group chat 💀</b><small>Jay, Sam, Noor and you</small></div><button class="mute" id="mute">Sound on</button></header>
-      <ol class="talk" id="talk" aria-live="polite"></ol><div class="tray" id="tray"></div><p class="live" id="live"></p></section></div>`;
+      <ol class="talk" id="talk" aria-live="polite"></ol><div class="tray" id="tray"></div><p class="live" id="live"></p></section><section id="more"></section></div>`;
   const phone = $('#phone'), chat = new ChatView($('#talk')), tray = $('#tray'), live = $('#live'), here = () => phone.isConnected;
   const ready = setUp(s => { live.textContent = s; });
   ready.catch(() => {});
@@ -85,12 +86,12 @@ export async function opening(root: HTMLElement): Promise<void> {
     tray.innerHTML = `<p class="sealing"><i></i><span id="step">${yes === undefined ? 'Time’s up. Telling Stellar…' : 'Locking your vote…'}</span></p>`;
     try {
       let done: Done<Ask>, tag = '';
-      if (yes === undefined) { await wait(6000); done = await app.timeUp(now.poster, now.ask); }
+      if (yes === undefined) { await wait(6000); done = await app.timeUp(now.poster, now.chat, 0); }
       else {
         const vote = await secretVote(now.me, now.codes, now.scope, yes, mine, files);
         tag = [...vote.tag].map(b => b.toString(16).padStart(2, '0')).join('');
         $('#step').textContent = 'Stellar is checking it…';
-        done = await app.vote(now.poster, now.ask, vote);
+        done = await app.vote(now.poster, now.chat, 0, vote);
         if (!here()) return;
         pop(true); chat.secret(readReply(mine).text, yes);
       }
@@ -98,6 +99,7 @@ export async function opening(root: HTMLElement): Promise<void> {
       const ok = done.value.state === 'bought', words = ok ? bought : blocked;
       ok ? chime() : slam();
       stamp(phone, words.stamp, words.under, ok);
+      phone.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
       tray.innerHTML = '';
       live.innerHTML = `Really happened, on Stellar’s test network. <a href="${receipt(done.hash)}" target="_blank" rel="noreferrer">See the receipt</a>`;
       after(ok, yes, done, tag);
