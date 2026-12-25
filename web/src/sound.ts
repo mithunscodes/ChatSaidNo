@@ -1,9 +1,10 @@
-// Small sounds made on the spot: a pop for messages, a thud for the stamp, a chime for a yes.
+// Small sounds made on the spot: a pop for messages, a marker pen, a thud for a no, a chime for a yes.
 let ctx: AudioContext | undefined;
 export let on = true;
 export const setSound = (v: boolean) => {
   on = v;
 };
+export const soundLabel = () => (on ? 'Sound on' : 'Sound off');
 const now = () => {
   ctx ??= new AudioContext();
   return ctx;
@@ -36,4 +37,24 @@ export const chime = () => {
   tone(523, 523, 0.3, 0.14, 'triangle');
   tone(659, 659, 0.3, 0.14, 'triangle', 0.09);
   tone(784, 784, 0.5, 0.14, 'triangle', 0.18);
+};
+/** A marker on paper: a short burst of noise for each stroke. */
+export const squeak = (strokes: number, ms: number) => {
+  if (!on || !ctx || ctx.state !== 'running') return;
+  const long = (ms / 1000) * 0.8,
+    noise = ctx.createBuffer(1, Math.ceil(ctx.sampleRate * long), ctx.sampleRate),
+    d = noise.getChannelData(0);
+  for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.sin((Math.PI * i) / d.length);
+  for (let n = 0; n < strokes; n++) {
+    const src = ctx.createBufferSource(),
+      band = ctx.createBiquadFilter(),
+      g = ctx.createGain();
+    src.buffer = noise;
+    band.type = 'bandpass';
+    band.frequency.value = 1500 + (n % 3) * 500;
+    band.Q.value = 2.5;
+    g.gain.value = 0.5;
+    src.connect(band).connect(g).connect(ctx.destination);
+    src.start(ctx.currentTime + (n * ms) / 1000);
+  }
 };

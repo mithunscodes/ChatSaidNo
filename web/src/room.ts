@@ -2,13 +2,12 @@
 import { Keypair } from '@stellar/stellar-sdk';
 import { UNIT, clock, explain, stranger, syncClock, type Ask, type Chat } from './chain.ts';
 import { app, files } from './demo.ts';
-import { $, ChatView, NAMES, busy, money, nameBox, safe, stamp } from './dom.ts';
+import { $, ChatView, NAMES, busy, frame, money, nameBox, safe, scrawl, stake, type Thing } from './dom.ts';
 import { hide, hideName, newFriend, readName, secretVote, unhide } from './secret.ts';
-import { chime, on, pop, slam } from './sound.ts';
+import { pop } from './sound.ts';
 import { keep, load, myName } from './store.ts';
-import { NO, YES, blocked, anyReply, bought, pretend, readReply } from './words.ts';
+import { NO, YES, anyReply, pretend, readReply } from './words.ts';
 
-type Words = { item: string; excuse: string; face: string };
 const units = (v: bigint) => Number(v / 10_000n) / 1000,
   link = (invite: string) => `${location.origin}${location.pathname}#/in/${invite}`;
 const day = (t: number) => new Date(t * 1000).toLocaleDateString('en', { day: 'numeric', month: 'long' });
@@ -54,14 +53,14 @@ export async function room(root: HTMLElement, id: string, inviteFromLink?: strin
     friend = me.friend ? newFriend(me.friend) : undefined;
   if (inviteFromLink) history.replaceState(null, '', `#/chat/${id}`); // keep the key out of the address bar
 
-  root.innerHTML = `<div class="stage room"><section class="pitch"><a class="mark" href="#/">Chat Said No</a><div id="info"></div></section>
-    <section class="phone" id="phone"><header class="bar"><i class="face" id="badge" style="--c:#7c4dff"></i><div><b id="title">${owner ? 'your group chat' : 'the group chat'}</b><small id="who"></small></div><button class="mute" id="mute">${on ? 'Sound on' : 'Sound off'}</button></header><ol class="talk" id="talk" aria-live="polite"></ol><div class="tray" id="tray"><p class="score">Catching up…</p></div></section></div>`;
-  const phone = $('#phone'),
+  root.innerHTML = frame('', '');
+  const screen = $('#chat'),
     chat = new ChatView($('#talk')),
     tray = $('#tray'),
-    info = $('#info'),
-    alive = () => phone.isConnected;
-  const asks = new Map<number, { a: Ask; w?: Words; shown: number; el?: HTMLElement; ended?: boolean }>();
+    pin = $('#pin'),
+    alive = () => screen.isConnected;
+  tray.innerHTML = '<p class="wait">Catching up…</p>';
+  const asks = new Map<number, { a: Ask; w?: Thing; shown: number; el?: boolean; ended?: boolean }>();
   let drawn = '',
     names: string[] = [],
     met = 0; // names[0] is the owner, names[1] the first friend
@@ -74,7 +73,7 @@ export async function room(root: HTMLElement, id: string, inviteFromLink?: strin
       if (!scopes.has(a)) scopes.set(a, app.scope(id, a));
       return scopes.get(a)!;
     };
-  const readable = (w?: Words) => w ?? { item: 'something', excuse: '', face: '🛍️' };
+  const readable = (w?: Thing) => w ?? { item: 'something', excuse: '', face: '🛍️' };
 
   async function refresh(first = false): Promise<void> {
     c = await app.chat(id);
@@ -98,20 +97,19 @@ export async function room(root: HTMLElement, id: string, inviteFromLink?: strin
     }
     for (met ||= 1; met < names.length; met++) {
       const who = inside()[met - 1];
-      chat.note(who === 'you' ? 'You joined' : `${who} joined`);
+      chat.joined(who === 'you' ? 'You' : who);
       if (!first) pop();
     }
     for (const [n, a] of found) {
-      const k = asks.get(n) ?? { a, w: await unhide<Words>(a.words, key), shown: 0 };
+      const k = asks.get(n) ?? { a, w: await unhide<Thing>(a.words, key), shown: 0 };
       asks.set(n, k);
       k.a = a;
+      const w = readable(k.w);
       if (!k.el) {
-        const w = readable(k.w);
-        k.el = chat.card(
-          `<div class="buy"><span class="pic">${safe(w.face)}</span><div><b>${safe(w.item)}</b><strong>${money(units(a.price))}</strong>${w.excuse ? `<q>${safe(w.excuse)}</q>` : ''}</div></div>`,
-        );
+        chat.want(owner ? undefined : names[0], w, money(units(a.price)));
         if (!first) pop();
       }
+      k.el = true;
       for (; k.shown < a.replies.length; k.shown++) {
         const r = readReply(a.replies[k.shown]);
         chat.secret(r.text, r.yes);
@@ -119,18 +117,16 @@ export async function room(root: HTMLElement, id: string, inviteFromLink?: strin
       }
       if (a.state !== 'voting' && !k.ended) {
         k.ended = true;
-        const ok = a.state === 'bought',
-          words = ok ? bought : blocked;
-        chat.note(
+        const ok = a.state === 'bought';
+        if (!first) await scrawl(screen, ok);
+        if (!alive()) return;
+        chat.answer(
+          w,
+          ok,
           ok
-            ? `Chat said yes. ${money(units(a.price))} was sent.`
-            : `Chat said no. ${money(units(a.price))} went into savings.`,
+            ? `${w.item}, ${money(units(a.price))}. Paid.`
+            : `${w.item}, ${money(units(a.price))}. Went into savings instead.`,
         );
-        if (!first) {
-          ok ? chime() : slam();
-          const s = stamp(phone, words.stamp, words.under, ok);
-          setTimeout(() => s.remove(), 4200);
-        }
       }
     }
     draw();
@@ -156,15 +152,23 @@ export async function room(root: HTMLElement, id: string, inviteFromLink?: strin
     ]);
     if (look === drawn && !force) return;
     drawn = look;
-    $('#who').textContent = c.friends.length ? inside().join(', ') : 'Nobody yet';
-    if (!owner) $('#title').textContent = `${names[0]}’s group chat`;
-    $('#badge').textContent = [...(names[0] ?? '?')][0];
-    const empty = c.started && c.pot < UNIT && !open.length,
-      home = c.started && unlocked && !c.pot && !c.saved && !open.length;
+    $('#who').textContent = [owner ? 'you' : names[0], ...inside()].join(', ');
+    const home = c.started && unlocked && !c.pot && !c.saved && !open.length;
     document.title = live && mySpot() >= 0 ? '(1) Your vote is needed' : 'Chat Said No';
-    info.innerHTML = `<h1>${home ? 'It’s all back home.' : c.saved ? `Your friends saved ${owner ? 'you' : them()} ${money(units(c.saved))}.` : c.started ? 'Every no goes into savings.' : owner ? 'Get your friends in.' : `${them()} needs someone to say no.`}</h1>
-      <dl class="sums"><div><dt>Left in the pot</dt><dd>${money(units(c.pot))}</dd></div><div><dt>Saved by friends</dt><dd>${money(units(c.saved))}</dd></div></dl><p>${unlocked ? 'Unlocked.' : `Unlocks on ${day(c.until)}.`}${owner && !unlocked && !empty ? ' <button class="quiet" id="more-money">Add 1,000</button>' : ''}</p>
-      ${owner && unlocked && c.pot + c.saved ? '<button class="go" id="home">Take it all home</button>' : home ? '<a class="go" href="#/new">Start a new chat</a>' : owner && empty && !unlocked ? '<button class="go" id="more-money">Add 1,000 to the pot</button>' : ''}`;
+    const left = money(units(c.pot)),
+      saved = money(units(c.saved)),
+      until = unlocked ? 'It’s unlocked now.' : `It’s locked until ${day(c.until)}.`;
+    pin.innerHTML = `<p>${
+      home
+        ? 'All the money is back home.'
+        : c.saved
+          ? `<b>Your friends saved ${owner ? 'you' : them()} ${saved}.</b> ${left} left in the pot. ${until}`
+          : c.started
+            ? `<b>${left} left in the pot.</b> ${until} Every no goes into savings.`
+            : owner
+              ? `<b>${left} in the pot.</b> ${until}`
+              : `<b>${them()} put ${left} in a pot</b> and can’t spend it without asking the chat.`
+    }</p>${owner && unlocked && c.pot + c.saved ? '<button class="go" id="home">Take it all home</button>' : home ? '<a class="go" href="#/new">Start a new chat</a>' : owner && !unlocked ? '<button class="plain" id="more-money">Add 1,000</button>' : ''}`;
     document.querySelector<HTMLButtonElement>('#more-money')?.addEventListener('click', (e) =>
       busy(e.target as HTMLButtonElement, 'Adding it…', async () => {
         await app.topUp(await stranger(), id, 1000n * UNIT);
@@ -187,15 +191,15 @@ export async function room(root: HTMLElement, id: string, inviteFromLink?: strin
         });
       return;
     }
-    if (live && mySpot() >= 0) return ballot(live[0], live[1].a);
+    if (live && mySpot() >= 0) return ballot(live[0], live[1].a, readable(live[1].w));
     if (owner) return composer(open[0]);
-    tray.innerHTML = `<p class="score">${mySpot() < 0 ? 'This chat started without you. You can watch, but not vote.' : open.length ? `Your vote is in. Nobody knows it was you. Voting ends at ${moment(open[0][1].a.closes)}.` : `Waiting for ${them()} to want something. Keep this page open.`}</p>`;
+    tray.innerHTML = `<p>${mySpot() < 0 ? 'This chat started without you. You can watch, but not vote.' : open.length ? `Your vote is in. Nobody knows it was you. Voting ends ${moment(open[0][1].a.closes)}.` : `Waiting for ${them()} to want something. Keep this page open.`}</p>`;
   }
 
   function gather(): void {
     const short = Math.max(0, 3 - c.friends.length);
-    tray.innerHTML = `<p class="score"><b>${c.friends.length} in.</b> ${short ? `You need ${short} more.` : 'You can start, or wait for more.'} Four or more keeps votes properly secret.</p>
-      <div class="row"><button class="go" id="copy">${canShare ? 'Send the invite' : 'Copy invite link'}</button><button class="next" id="pretend">Add pretend friends</button></div>${short ? '' : '<button class="go wide" id="begin">Start. No more friends after this</button>'}`;
+    tray.innerHTML = `<p>${!c.friends.length ? '<b>Nobody’s here yet.</b> You need three friends to start. Four or more keeps the votes properly secret.' : short ? `<b>${c.friends.length} in, ${short} to go.</b> Four or more keeps the votes properly secret.` : `<b>${c.friends.length} in.</b> Start now, or wait for more.`}</p>
+      <div class="row"><button class="go" id="copy">${canShare ? 'Send the invite' : 'Copy invite link'}</button><button class="plain" id="pretend">Add pretend friends</button></div>${short ? '' : '<button class="go wide" id="begin">Start (nobody can join after this)</button>'}`;
     $('#copy').onclick = async () => {
       if (canShare)
         return void navigator
@@ -238,11 +242,11 @@ export async function room(root: HTMLElement, id: string, inviteFromLink?: strin
 
   function arrive(): void {
     if (mySpot() >= 0) {
-      tray.innerHTML = `<p class="score"><b>You’re in. ${NAMES}</b> The chat starts when ${them()} says so. Don’t know someone here? They could be a fake friend, added to say yes.</p>`;
+      tray.innerHTML = `<p><b>You’re in. ${NAMES}</b> The chat starts when ${them()} says so. Don’t know someone here? They could be a fake friend, added to say yes.</p>`;
       return;
     }
     if (tray.querySelector('#name')) return; // someone else joined while you were typing
-    tray.innerHTML = `<form id="enter" class="want"><p class="score"><b>${them()} wants you to stop them buying dumb things.</b> ${NAMES}</p>${nameBox('Your name')}<button class="go wide" id="join">I’m in</button></form>`;
+    tray.innerHTML = `<form id="enter" class="ask"><p><b>${them()} wants you to stop them buying dumb things.</b> ${NAMES}</p>${nameBox('Your name')}<button class="go wide" id="join">I’m in</button></form>`;
     $<HTMLFormElement>('#enter').onsubmit = (e) => {
       e.preventDefault();
       const name = myName($<HTMLInputElement>('#name').value.trim());
@@ -258,10 +262,10 @@ export async function room(root: HTMLElement, id: string, inviteFromLink?: strin
     };
   }
 
-  function ballot(n: number, a: Ask): void {
-    tray.innerHTML = `<p class="score"><b>${a.yes} yes, ${a.no} no.</b> Your vote is secret. Ends at ${moment(a.closes)}.</p><div class="votes"><button class="no" id="no">${NO}</button><button class="yes" id="yes">${YES}</button></div>`;
+  function ballot(n: number, a: Ask, w: Thing): void {
+    tray.innerHTML = `${stake(w, money(units(a.price)), `${a.yes} yes, ${a.no} no so far.`, `Nobody sees how you vote. Ends ${moment(a.closes)}.`)}<div class="votes"><button class="no" id="no">${NO}</button><button class="yes" id="yes">${YES}</button></div>`;
     const cast = (yes: boolean) => (e: Event) =>
-      busy(e.target as HTMLButtonElement, 'Locking your vote…', async (say) => {
+      busy(e.target as HTMLButtonElement, 'Scratching your name out…', async (say) => {
         const [at, poster] = await Promise.all([scope(n), stranger()]),
           v = await secretVote(friend!, c.friends, at, yes, anyReply(yes), await files());
         say('Stellar is checking it…');
@@ -275,11 +279,11 @@ export async function room(root: HTMLElement, id: string, inviteFromLink?: strin
     $('#yes').onclick = cast(true);
   }
 
-  function composer(waiting?: [number, { a: Ask }]): void {
+  function composer(waiting?: [number, { a: Ask; w?: Thing }]): void {
     if (waiting) {
-      const [n, { a }] = waiting,
+      const [n, { a, w }] = waiting,
         used = me.nudged?.[n] ?? [];
-      tray.innerHTML = `<p class="score"><b>${a.yes} yes, ${a.no} no.</b> You can’t see who. Ends at ${moment(a.closes)}.</p>${me.pretend?.length ? '<button class="next wide" id="nudge">Let a pretend friend vote</button>' : ''}`;
+      tray.innerHTML = `${stake(readable(w), money(units(a.price)), `${a.yes} yes, ${a.no} no so far.`, `You can’t see who. Ends ${moment(a.closes)}.`)}${me.pretend?.length ? '<button class="plain wide" id="nudge">Let a pretend friend vote</button>' : ''}`;
       document.querySelector<HTMLButtonElement>('#nudge')?.addEventListener('click', (e) =>
         busy(e.target as HTMLButtonElement, 'Someone is voting…', async () => {
           const left = me.pretend!.filter((s) => !used.includes(s)),
@@ -301,11 +305,11 @@ export async function room(root: HTMLElement, id: string, inviteFromLink?: strin
       return;
     }
     if (c.pot < UNIT) {
-      tray.innerHTML = '<p class="score">The pot is empty, so there’s nothing to ask for.</p>';
+      tray.innerHTML = '<p>The pot is empty, so there’s nothing to ask for.</p>';
       return;
     }
     let face = FACES[0];
-    tray.innerHTML = `<form id="want" class="want"><div class="faces" role="group" aria-label="Picture">${FACES.map((f, i) => `<button type="button" aria-pressed="${!i}" data-f="${f}">${f}</button>`).join('')}</div>
+    tray.innerHTML = `<form id="want" class="ask"><div class="faces" role="group" aria-label="Picture">${FACES.map((f, i) => `<button type="button" aria-pressed="${!i}" data-f="${f}">${f}</button>`).join('')}</div>
       <div class="two"><input id="item" maxlength="40" placeholder="What is it?" aria-label="What is it?" required><input id="price" type="number" min="1" max="${Math.floor(units(c.pot))}" placeholder="How much?" aria-label="How much?" inputmode="numeric" required></div>
       <input id="excuse" maxlength="90" placeholder="Your excuse" aria-label="Your excuse" required>
       <label class="time">They have <select id="time">${TIMES.map(([s, t]) => `<option value="${s}">${t}</option>`).join('')}</select> to vote</label><button class="go wide" id="ask">Chat, should I buy this?</button></form>`;
@@ -317,7 +321,7 @@ export async function room(root: HTMLElement, id: string, inviteFromLink?: strin
     });
     $<HTMLFormElement>('#want').onsubmit = (e) => {
       e.preventDefault();
-      const words: Words = {
+      const words: Thing = {
           item: $<HTMLInputElement>('#item').value.trim(),
           excuse: $<HTMLInputElement>('#excuse').value.trim(),
           face,

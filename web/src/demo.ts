@@ -3,10 +3,10 @@
 import { Keypair } from '@stellar/stellar-sdk';
 import address from './address.json';
 import { ChatSaidNo, UNIT, clock, explain, receipt, stranger, syncClock, type Ask, type Done } from './chain.ts';
-import { $, ChatView, money, safe, stamp, wait } from './dom.ts';
+import { $, ChatView, frame, money, safe, scrawl, stake, wait } from './dom.ts';
 import { hide, hideName, newFriend, secretVote, type Files, type Friend } from './secret.ts';
-import { chime, pop, slam, tick, wake } from './sound.ts';
-import { NO, YES, blocked, bought, anyReply, hunt, readReply, replyNumber } from './words.ts';
+import { pop, squeak, tick, wake } from './sound.ts';
+import { NO, YES, after, anyReply, argument, readReply, replyNumber, type Line } from './words.ts';
 
 /** The two files that make proofs. Fetched once when the page opens, so a tap never waits for the network. */
 const once = async (name: string) => {
@@ -27,11 +27,9 @@ export function files(): Promise<Files> {
 }
 files().catch(() => {});
 export const app = new ChatSaidNo(address.contract);
-const JAY = '#7c4dff',
-  SAM = '#00a3c4',
-  NOOR = '#ff7a1a',
-  PRICE = 2400,
-  POT = 5000;
+const PRICE = 2400,
+  POT = 5000,
+  WANT = { item: 'Sneakers', excuse: 'i had a hard week', face: '👟' };
 type Ready = {
   chat: string;
   me: Friend;
@@ -51,7 +49,7 @@ async function setUp(say: (s: string) => void): Promise<Ready> {
     sam = newFriend(),
     noor = newFriend(),
     codes = [me, sam, noor].map((f) => f.code);
-  const words = await hide({ item: 'Sneakers', excuse: 'I had a hard week', face: '👟' }, invite.rawSecretKey());
+  const words = await hide(WANT, invite.rawSecretKey());
   const names = await Promise.all(['Jay', 'You', 'Sam', 'Noor'].map((n) => hideName(n, invite.rawSecretKey())));
   const chat = invite.publicKey(),
     scope = await app.scope(chat, 0),
@@ -68,27 +66,25 @@ async function setUp(say: (s: string) => void): Promise<Ready> {
     words,
     seconds: 120,
   });
-  say('Two real secret votes are going in…');
+  say('Two secret votes are going in…');
   const ahead = (await app.vote(shop, chat, 0, ...(await votes))).value;
-  say('Live on Stellar. Waiting for you.');
   return { chat, me, codes, scope, poster, closes: ahead.closes, ahead };
 }
 
 export async function opening(root: HTMLElement): Promise<void> {
-  root.innerHTML = `<div class="stage">
-    <section class="pitch"><a class="mark" href="#/">Chat Said No</a><h1 id="head">Chat, should they buy this?</h1><p id="sub">Your friends vote in secret on what you buy. You’ll never know who said no.</p></section>
-    <section class="phone" id="phone"><header class="bar"><i class="face" style="--c:${JAY}">J</i><div><b>the group chat 💀</b><small>Jay, Sam, Noor and you</small></div><button class="mute" id="mute">Sound on</button></header>
-      <ol class="talk" id="talk" aria-live="polite"></ol><div class="tray" id="tray"></div><p class="live" id="live"></p></section><section id="more"></section></div>`;
-  const phone = $('#phone'),
+  root.innerHTML = frame(
+    'Jay, Sam, Noor, you',
+    '<p>Your friends vote in secret on what you buy. You’ll never know who said no.</p>',
+  );
+  const page = $('#chat'),
     chat = new ChatView($('#talk')),
     tray = $('#tray'),
-    live = $('#live'),
-    here = () => phone.isConnected;
+    here = () => page.isConnected;
+  tray.innerHTML = '<p class="wait" id="step"></p>';
+  chat.note('Jay, Sam and Noor are made up. The vote is real, on Stellar’s test network.');
   const ready = setUp((s) => {
-    live.textContent = s;
+    $('#step', page).textContent = s;
   });
-  ready.catch(() => {});
-
   let real: Ready | undefined,
     broken: unknown,
     picked = false;
@@ -97,35 +93,36 @@ export async function opening(root: HTMLElement): Promise<void> {
       real = r;
     },
     (e) => {
-      broken = e;
+      broken = e ?? new Error();
     },
   );
+  let sad = false; // Jay's face, once the answer is in
+  const talk = async (lines: Line[], stop = (_: number) => false) => {
+    for (const [i, [who, text, reactions = '']] of lines.entries()) {
+      if (!here() || stop(i)) return;
+      const said = await chat.type(text, who, 550 + text.length * 22, sad && who === 'Jay');
+      pop();
+      await wait(240);
+      for (const r of new Intl.Segmenter().segment(reactions)) {
+        chat.react(said, r.segment);
+        tick();
+        await wait(260);
+      }
+    }
+  };
+
   await wait(350);
   pop();
-  chat.say('chat should i buy this', 'Jay', 'them', JAY);
+  chat.say('chat should i buy this', 'Jay');
   await wait(450);
-  chat.card(
-    `<div class="buy"><span class="pic">👟</span><div><b>Sneakers</b><strong>${money(PRICE)}</strong><q>I had a hard week</q></div></div>`,
-  );
+  const picture = chat.want('Jay', WANT, money(PRICE));
   // They argue for as long as Stellar needs, so there is never a loading screen.
-  const lines: [string, string, string][] = [
-    ['you said that last week', 'Sam', SAM],
-    ['let them live 😭', 'Noor', NOOR],
-    ['they own 4 pairs', 'Sam', SAM],
-    ['these are different', 'Jay', JAY],
-    ['HOW', 'Sam', SAM],
-    ['the vibe', 'Jay', JAY],
-    ['ok vote. no names 🤫', 'Noor', NOOR],
-    ['i already know what sam put', 'Jay', JAY],
-    ['you literally don’t', 'Sam', SAM],
-    ['that’s the whole point', 'Noor', NOOR],
-  ];
-  for (const [i, [text, who, face]] of lines.entries()) {
-    if (!here() || broken || (real && i >= 3)) break;
-    await chat.type(text, who, face, 750 + text.length * 22);
-    pop();
-    await wait(260);
-  }
+  await talk(argument.slice(0, 1));
+  if (!here()) return;
+  chat.point(picture);
+  squeak(5, 190);
+  await wait(1000);
+  await talk(argument.slice(1), (i) => !!broken || (!!real && i >= 3));
   try {
     real ??= await ready;
   } catch (e) {
@@ -141,9 +138,7 @@ export async function opening(root: HTMLElement): Promise<void> {
     pop();
     chat.secret(r.text, r.yes);
   }
-  $('#head').textContent = 'You’re the deciding vote.';
-  tray.innerHTML = `<p class="score" id="score"></p><div class="votes"><button class="no" id="no">${NO}</button><button class="yes" id="yes">${YES}</button></div>`;
-  phone.classList.add('deciding');
+  tray.innerHTML = `<div id="score"></div><div class="votes"><button class="no" id="no">${NO}</button><button class="yes" id="yes">${YES}</button></div>`;
   const choose = (yes: boolean | undefined) => {
     if (!picked) {
       picked = true;
@@ -156,9 +151,17 @@ export async function opening(root: HTMLElement): Promise<void> {
   const count = () => {
     if (picked || !here()) return;
     const left = Math.max(0, now.closes - Math.floor(clock()));
-    $('#score').innerHTML = `<b>1 yes, 1 no.</b> ${left}s left. Silence means no.`;
+    $('#score').innerHTML = stake(
+      WANT,
+      money(PRICE),
+      'One yes, one no. You decide.',
+      `${left}s left. If you say nothing, it’s a no.`,
+    );
     if (!left) return choose(undefined);
-    if (left <= 10) tick();
+    if (left <= 10) {
+      tick();
+      $('.votes').classList.add('late');
+    }
     setTimeout(count, 1000);
   };
   count();
@@ -170,9 +173,9 @@ export async function opening(root: HTMLElement): Promise<void> {
   }
 
   async function finish(yes: boolean | undefined): Promise<void> {
-    phone.classList.remove('deciding');
-    const mine = anyReply(!!yes);
-    tray.innerHTML = `<p class="sealing"><i></i><span id="step">${yes === undefined ? 'Time’s up. Telling Stellar…' : 'Locking your vote…'}</span></p>`;
+    let mine = anyReply(!!yes);
+    while (now.ahead.replies.includes(mine)) mine = anyReply(!!yes); // don't sound like whoever went before you
+    tray.innerHTML = `<p class="wait" id="step">${yes === undefined ? 'Time’s up. Telling Stellar…' : 'Scratching your name out…'}</p>`;
     try {
       let done: Done<Ask>,
         tag = '';
@@ -189,39 +192,52 @@ export async function opening(root: HTMLElement): Promise<void> {
         chat.secret(readReply(mine).text, yes);
       }
       await wait(500);
-      const ok = done.value.state === 'bought',
-        words = ok ? bought : blocked;
-      ok ? chime() : slam();
-      stamp(phone, words.stamp, words.under, ok);
-      phone.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
-      tray.innerHTML = '';
-      live.innerHTML = `Jay, Sam and Noor are pretend. The vote is real. <a href="${receipt(done.hash)}" target="_blank" rel="noreferrer">See the receipt</a>`;
-      after(ok, yes, done, tag);
+      if (here()) await aftermath(done.value.state === 'bought', yes, done, tag);
     } catch (e) {
       if (yes !== undefined && clock() >= now.closes - 3) return finish(undefined); // tapped as the time ran out
       failed(e);
     }
   }
 
-  function after(ok: boolean, yes: boolean | undefined, done: Done<Ask>, tag: string): void {
-    $('#head').textContent =
-      yes === undefined
-        ? 'You said nothing. That’s a no.'
-        : ok
-          ? 'You let them cook.'
-          : 'You said no. Jay will never know.';
-    $('#sub').textContent = ok
-      ? `${money(PRICE)} went to the shop, because two of three friends said yes.`
-      : `The ${money(PRICE)} never left. It went straight into Jay’s savings.`;
-    $('#more').innerHTML =
-      `<div class="hunt"><p>Now be Jay. Try to work out who it was.</p><button class="next" id="hunt">Who said ${ok ? 'yes' : 'no'}?</button><p id="found" role="status"></p></div>
-      ${tag ? `<details class="saw"><summary>What Stellar saw</summary><dl><dt>The vote</dt><dd>${yes ? 'Yes' : 'No'}, from someone in this chat</dd><dt>Posted by</dt><dd>A brand-new wallet used once</dd><dt>Voting twice?</dt><dd>No. This one-time tag has not been used: <code>${tag.slice(0, 16)}…</code></dd><dt>Who it was</dt><dd>Not there. The proof was checked without it</dd><dt>Cost</dt><dd>${done.fee.toFixed(4)} XLM</dd></dl></details>` : ''}
-      <div class="row"><a class="go" href="#/new">Start your own chat</a><button class="quiet" id="again">Play it again</button></div>`;
-    let tries = 0;
-    $('#hunt').onclick = () => {
-      $('#found').textContent = hunt[tries++ % hunt.length];
-      tick();
+  async function aftermath(ok: boolean, yes: boolean | undefined, done: Done<Ask>, tag: string): Promise<void> {
+    tray.innerHTML = '';
+    await scrawl(page, ok);
+    if (!here()) return;
+    chat.answer(
+      WANT,
+      ok,
+      ok ? `${money(PRICE)} went to the shop.` : `The ${money(PRICE)} went into Jay’s savings instead.`,
+    );
+    chat.aside(
+      `That really happened on Stellar. <a href="${receipt(done.hash)}" target="_blank" rel="noreferrer">Here’s the receipt</a>`,
+    );
+    await wait(1600);
+    sad = !ok;
+    const lines = after[ok ? 'yes' : yes === undefined ? 'silent' : 'no'];
+    await talk(lines.first);
+    if (!here()) return;
+    tray.innerHTML =
+      '<p>They’re all looking at you.</p><div class="row"><button class="say" id="deny">not me</button><button class="say" id="confess">it was me</button></div>';
+    const answer = (text: string, then: Line[]) => async () => {
+      tray.innerHTML = '';
+      pop(true);
+      chat.mine(text);
+      await wait(500);
+      await talk(then);
+      if (here()) last();
     };
-    $('#again').onclick = () => opening(root);
+    $('#deny').onclick = answer('not me', lines.denied);
+    $('#confess').onclick = answer('it was me', lines.confessed);
+
+    function last(): void {
+      tray.innerHTML = `<div class="row"><a class="go" href="#/new">Start one with your friends</a>${tag ? '<button class="plain" id="saw">What did Stellar see?</button>' : ''}<button class="plain" id="again">Play again</button></div>`;
+      $('#again').onclick = () => opening(root);
+      document.querySelector<HTMLButtonElement>('#saw')?.addEventListener('click', (e) => {
+        (e.target as HTMLElement).remove();
+        chat.aside(
+          `<dl><dt>Vote</dt><dd>${yes ? 'Yes' : 'No'}, from someone in this chat</dd><dt>Who</dt><dd>Stellar doesn’t know. It checked a proof that the voter is in this chat, and the proof doesn’t say which one</dd><dt>Sent by</dt><dd>A new wallet, used once</dd><dt>Voted before?</dt><dd>No. A second vote would carry the same tag, <code>${tag.slice(0, 12)}</code>, and get refused</dd><dt>Cost</dt><dd>${done.fee.toFixed(4)} XLM</dd></dl>`,
+        );
+      });
+    }
   }
 }

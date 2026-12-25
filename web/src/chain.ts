@@ -45,11 +45,22 @@ export async function stranger(): Promise<Keypair> {
   }
 }
 
+const offline = (e: unknown) => /fetch|network|timeout|load failed/i.test(String((e as Error)?.message ?? e));
+/** Wi-Fi drops for a second now and then. Ask again before bothering anyone. Safe to repeat: Stellar takes a transaction once. */
+async function patiently<T>(job: () => Promise<T>): Promise<T> {
+  for (let go = 1; ; go++) {
+    try {
+      return await job();
+    } catch (e) {
+      if (go === 5 || !offline(e)) throw e;
+      await new Promise((r) => setTimeout(r, 700 * go));
+    }
+  }
+}
+
 export function explain(e: unknown): string {
   const text = String((e as Error)?.message ?? e);
-  return /fetch|network|timeout|load failed/i.test(text)
-    ? 'Stellar did not answer. Try again.'
-    : text.split('\n')[0].slice(0, 160);
+  return offline(e) ? 'Stellar did not answer. Try again.' : text.split('\n')[0].slice(0, 160);
 }
 
 /** Seconds by Stellar's clock, because the one on somebody's laptop can be minutes out. */
@@ -59,7 +70,8 @@ const setClock = (stellar: number): void => {
   const d = stellar - Date.now() / 1000;
   drift = Math.abs(d) > 20 ? d : 0;
 };
-export const syncClock = async (): Promise<void> => setClock(Number((await server.getLatestLedger()).closeTime));
+export const syncClock = async (): Promise<void> =>
+  setClock(Number((await patiently(() => server.getLatestLedger())).closeTime));
 
 const raw = (chat: ChatId) => Keypair.fromPublicKey(chat).rawPublicKey();
 const wanted = (w: Want) => ({ ...w, seconds: BigInt(w.seconds) });
@@ -106,20 +118,20 @@ export class ChatSaidNo {
     });
   }
   private async read<T>(name: string, args: object): Promise<T> {
-    const r = (await (await this.client())[name](args)).result;
+    const r = (await patiently(async () => (await this.client())[name](args))).result;
     return r?.unwrap ? r.unwrap() : r;
   }
   /** Try it for free first, so a refusal costs nothing, then post it and wait until Stellar has it.
    *  If two votes land at the same moment one of them fails, so look again and post it once more. */
   private async send<T>(as: Keypair, name: string, args: object, tries = 3): Promise<Done<T>> {
-    const tx = await (await this.client(as))[name](args);
+    const tx = await patiently(async () => (await this.client(as))[name](args));
     tx.result?.unwrap?.();
     await tx.sign();
-    const sent = await server.sendTransaction(tx.signed);
+    const sent = await patiently(() => server.sendTransaction(tx.signed));
     if (sent.status === 'ERROR') throw new Error('Stellar would not take that. Try again.');
     for (let i = 0; i < 60; i++) {
       await new Promise((r) => setTimeout(r, 600));
-      const got = await server.getTransaction(sent.hash);
+      const got = await patiently(() => server.getTransaction(sent.hash));
       if (got.status === rpc.Api.GetTransactionStatus.NOT_FOUND) continue;
       if (got.status !== rpc.Api.GetTransactionStatus.SUCCESS) {
         if (tries > 1) return this.send(as, name, args, tries - 1);

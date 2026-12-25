@@ -100,7 +100,7 @@ impl World {
     /// Friend `i` votes on `ask`, with reply number `i` (as the fixtures were made).
     fn vote(&self, ask: u32, i: usize, yes: bool) -> State {
         let (tag, p) = self.proof(&std::format!("{ask}.{i}.{}", if yes { "yes" } else { "no" }));
-        self.c().vote(&self.chat, &ask, &Ballot { yes: yes, reply: i as u32, tag: tag.clone(), proof: p.clone() }).state
+        self.c().vote(&self.chat, &ask, &Ballot { yes, reply: i as u32, tag: tag.clone(), proof: p.clone() }).state
     }
 }
 
@@ -159,7 +159,7 @@ fn a_vote_cannot_be_changed_borrowed_or_made_up() {
     let ask = w.asking(5);
     let (tag, p) = w.proof("0.0.no");
     let no = |yes: bool, reply: u32, tag: &BytesN<32>, p: &Proof| {
-        w.c().try_vote(&w.chat, &ask, &Ballot { yes: yes, reply: reply, tag: tag.clone(), proof: p.clone() })
+        w.c().try_vote(&w.chat, &ask, &Ballot { yes, reply, tag: tag.clone(), proof: p.clone() })
     };
     assert_eq!(no(true, 0, &tag, &p), Err(Ok(Error::NotAFriend)), "flipped to yes");
     assert_eq!(no(false, 3, &tag, &p), Err(Ok(Error::NotAFriend)), "reply swapped");

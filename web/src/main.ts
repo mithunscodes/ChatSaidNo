@@ -1,12 +1,13 @@
-import '@fontsource-variable/rubik';
 import './style.css';
 import { Keypair } from '@stellar/stellar-sdk';
 import { opening } from './demo.ts';
+import { wallpaper } from './doodles.ts';
 import { newChat } from './new.ts';
 import { room } from './room.ts';
-import { on, setSound } from './sound.ts';
+import { on, setSound, soundLabel } from './sound.ts';
 
 const root = document.querySelector<HTMLElement>('#app')!;
+document.documentElement.style.setProperty('--doodles', wallpaper());
 function invited(secret: string): void {
   try {
     room(root, Keypair.fromSecret(secret).publicKey(), secret);
@@ -26,7 +27,7 @@ document.addEventListener('click', (e) => {
   const b = (e.target as HTMLElement).closest('#mute');
   if (b) {
     setSound(!on);
-    b.textContent = on ? 'Sound on' : 'Sound off';
+    b.textContent = soundLabel();
   }
 });
 addEventListener('hashchange', route);

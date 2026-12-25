@@ -1,10 +1,10 @@
 // The voice of the app, in one place. Slang ages fast, so this is the file to change.
-export const YES = 'Let them cook',
-  NO = 'Nah';
+export const YES = 'Let them cook 🍳',
+  NO = 'Nah 💀';
 
 /** Ready-made replies that can go with a secret vote. The number goes on chain, so only add at the end. */
 export const replies: { yes: string[]; no: string[] } = {
-  yes: ['do it for the plot', 'you only live once', 'ok but you’re showing me when it arrives', 'fine. treat yourself'],
+  yes: ['do it for the plot', 'you only live once', 'ok but youre showing me when it arrives', 'fine. treat yourself'],
   no: [
     'be so serious right now',
     'you have one at home',
@@ -24,8 +24,78 @@ export const readReply = (n: number): { yes: boolean; text: string } => {
   return { yes, text: list[(yes ? n : n - 100) % list.length] };
 };
 
-export const blocked = { stamp: 'Chat said no', under: 'Payment blocked. You’re cooked.' };
-export const bought = { stamp: 'Chat said yes', under: 'Payment sent. Let them cook.' };
 /** Pretend friends say they are pretend, everywhere their name shows. */
 export const pretend = ['Sam', 'Noor', 'Kit', 'Zoe', 'Leo', 'Mia', 'Ravi', 'Ana'].map((n) => `${n} (pretend)`);
-export const hunt = ['Opp not found.', 'Still not telling you.', 'Even Stellar doesn’t know.', 'Let it go bestie.'];
+
+export type Line = [who: string, text: string, reactions?: string];
+/** What they say while Stellar is busy opening the chat. The last few only get said if it is slow. */
+export const argument: Line[] = [
+  ['Sam', 'you said that last week'],
+  ['Noor', 'let them live 😭'],
+  ['Sam', 'they own 4 pairs', '👀'],
+  ['Jay', 'these are different', '💀'],
+  ['Sam', 'HOW'],
+  ['Jay', 'the vibe', '😭💀'],
+  ['Noor', 'ok just vote'],
+  ['Noor', 'no names'],
+  ['Jay', 'i already know what sam put'],
+  ['Sam', 'you literally dont'],
+  ['Jay', 'sam has 6 hoodies btw', '👀'],
+  ['Sam', 'this isnt about me'],
+  ['Noor', 'kinda is'],
+];
+/** And afterwards. You get to answer in the middle. */
+export const after: Record<'no' | 'yes' | 'silent', { first: Line[]; denied: Line[]; confessed: Line[] }> = {
+  no: {
+    first: [
+      ['Jay', '😭'],
+      ['Jay', 'WHO SAID NO', '💀'],
+      ['Noor', 'not me'],
+      ['Sam', 'not me'],
+    ],
+    denied: [
+      ['Jay', 'one of you is lying'],
+      ['Noor', 'yep'],
+      ['Sam', 'good luck finding out', '💀'],
+    ],
+    confessed: [
+      ['Jay', 'thats what youd say if you were covering for sam', '🤨'],
+      ['Sam', '???'],
+      ['Noor', 'lmaooo'],
+    ],
+  },
+  yes: {
+    first: [
+      ['Jay', '🕺'],
+      ['Jay', 'LETS GOOO', '🔥'],
+      ['Sam', 'who said yes'],
+      ['Noor', 'not me'],
+    ],
+    denied: [
+      ['Sam', 'one of you is lying'],
+      ['Noor', 'good luck finding out', '💀'],
+      ['Jay', 'they come tuesday', '🔥'],
+    ],
+    confessed: [
+      ['Sam', 'nah youre covering for noor'],
+      ['Noor', 'lmaooo'],
+      ['Jay', 'they come tuesday', '🔥'],
+    ],
+  },
+  silent: {
+    first: [
+      ['Jay', 'someone didnt even VOTE??'],
+      ['Noor', 'that counts as a no'],
+      ['Sam', 'wasnt me'],
+    ],
+    denied: [
+      ['Jay', 'one of you is lying'],
+      ['Noor', 'yep'],
+      ['Sam', 'good luck finding out', '💀'],
+    ],
+    confessed: [
+      ['Jay', 'you typed that pretty fast for someone who cant vote in time'],
+      ['Noor', 'lmaooo'],
+    ],
+  },
+};
