@@ -60,7 +60,7 @@ Details that took some care:
 - **No giveaway writing style.** Secret replies come from a ready-made list, because your friends know how you type.
 - **No late additions.** Once a chat starts, the list of friends is locked.
 - **You know who's in, not who said no.** Everyone gives a name when they join, so a stranger stands out. Names are never linked to votes, and nobody can swap one on the way.
-- **The rest of the world sees none of it.** Names, the item and the excuse are locked with a key only the chat has. Every locked name is the same length. The price isn't hidden.
+- **Strangers can't read it.** Names, the item and the excuse are locked with a key only the chat has. Every locked name is the same length. The price isn't hidden.
 
 ## Check it yourself
 
