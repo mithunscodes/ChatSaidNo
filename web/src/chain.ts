@@ -78,11 +78,11 @@ export class ChatSaidNo {
     throw new Error('Stellar did not answer. Try again.');
   }
 
-  open(owner: Keypair, chat: ChatId, until: number) { return this.send<void>(owner, 'open', { owner: owner.publicKey(), token: XLM, chat: raw(chat), until: BigInt(until) }); }
-  openAgain(owner: Keypair, chat: ChatId, until: number, friends: Uint8Array[], amount: bigint, first: Want) { return this.send<void>(owner, 'open_again', { owner: owner.publicKey(), token: XLM, chat: raw(chat), until: BigInt(until), friends, amount, first: wanted(first) }); }
-  join(poster: Keypair, invite: Keypair, friend: Uint8Array) {
-    const chat = invite.rawPublicKey(), message = new Uint8Array([...new TextEncoder().encode('chat-said-no:join'), ...new Address(this.id).toScVal().toXDR(), ...chat, ...friend]);
-    return this.send<number>(poster, 'join', { chat, friend, invited: new Uint8Array(invite.sign(message as any)) });
+  open(owner: Keypair, chat: ChatId, name: Uint8Array, until: number) { return this.send<void>(owner, 'open', { owner: owner.publicKey(), token: XLM, chat: raw(chat), name, until: BigInt(until) }); }
+  openAgain(owner: Keypair, chat: ChatId, names: Uint8Array[], until: number, friends: Uint8Array[], amount: bigint, first: Want) { return this.send<void>(owner, 'open_again', { owner: owner.publicKey(), token: XLM, chat: raw(chat), names, until: BigInt(until), friends, amount, first: wanted(first) }); }
+  join(poster: Keypair, invite: Keypair, friend: Uint8Array, name: Uint8Array) {
+    const chat = invite.rawPublicKey(), message = new Uint8Array([...new TextEncoder().encode('chat-said-no:join'), ...new Address(this.id).toScVal().toXDR(), ...chat, ...friend, ...name]);
+    return this.send<number>(poster, 'join', { chat, friend, name, invited: new Uint8Array(invite.sign(message as any)) });
   }
   start(owner: Keypair, chat: ChatId) { return this.send<void>(owner, 'start', { chat: raw(chat) }); }
   topUp(from: Keypair, chat: ChatId, amount: bigint) { return this.send<bigint>(from, 'top_up', { chat: raw(chat), from: from.publicKey(), amount }); }
@@ -92,6 +92,8 @@ export class ChatSaidNo {
   takeHome(owner: Keypair, chat: ChatId) { return this.send<bigint>(owner, 'take_home', { chat: raw(chat) }); }
 
   async chat(chat: ChatId): Promise<Chat> { return tidyChat(await this.read('chat', { chat: raw(chat) })); }
+  /** Everyone's locked names: the owner first, then friends in the order they joined. */
+  async names(chat: ChatId): Promise<Uint8Array[]> { return (await this.read<Uint8Array[]>('names', { chat: raw(chat) })).map(n => new Uint8Array(n)); }
   async asked(chat: ChatId, ask: number): Promise<Ask> { return tidyAsk(await this.read('asked', { chat: raw(chat), ask })); }
   /** The number a vote is tied to. Same sum as the contract's `scope`, done here to save a trip. */
   async scope(chat: ChatId, ask: number): Promise<Uint8Array> {

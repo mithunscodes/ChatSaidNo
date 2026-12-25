@@ -32,13 +32,13 @@ While Jay and the others argue, the page is opening a real chat on Stellar and c
 
 ## It's really on Stellar
 
-Contract (testnet): [`CBNWLOIJMCGJVQXTVDQUAXAJWEKK5Y74SVONR7Z5A4FLWJIM3VMCYMQV`](https://stellar.expert/explorer/testnet/contract/CBNWLOIJMCGJVQXTVDQUAXAJWEKK5Y74SVONR7Z5A4FLWJIM3VMCYMQV)
+Contract (testnet): [`CCF6RPZIBQITISGM2XNXY3V2LRQER4EVR5ECVQYVFPGZOLVAAMX4HATH`](https://stellar.expert/explorer/testnet/contract/CCF6RPZIBQITISGM2XNXY3V2LRQER4EVR5ECVQYVFPGZOLVAAMX4HATH)
 
 | What happened | Receipt |
 | --- | --- |
-| One secret no | [c625e069…](https://stellar.expert/explorer/testnet/tx/c625e0694a430c44fcbe54d4a55fb33350f1c433cd7045876f76a60e7a246f89) |
-| The second no. Payment blocked, 2,400 saved | [27b441a5…](https://stellar.expert/explorer/testnet/tx/27b441a58e5d6e95f1563b20965aaf6448b580008ca3e42a0dd1e98ee7e930de) |
-| Two yeses posted together. Shop paid | [76c33a21…](https://stellar.expert/explorer/testnet/tx/76c33a215bbfd2daef23889adcf83231bf342f7fa8b888c5834acd69cc55ac83) |
+| One secret no | [3e96dc55…](https://stellar.expert/explorer/testnet/tx/3e96dc5581a1c6cff95f1626e2ebbba9577328579465c945a8ae3bb057d57501) |
+| The second no. Payment blocked, 2,400 saved | [c5262345…](https://stellar.expert/explorer/testnet/tx/c52623456e8bb6c7fa3d1c388a1324e329fe889306fe4d3a1b37edd4646d3ef2) |
+| Two yeses posted together. Shop paid | [9b8f585c…](https://stellar.expert/explorer/testnet/tx/9b8f585ce6f9d044e8f2d9ba432e2b1e77ebda987df98c25678baa5f732f84fc) |
 
 One secret vote costs about 0.03 XLM and uses 33 million of the 400 million instructions a transaction may use.
 
@@ -59,7 +59,8 @@ Details that took some care:
 - **No tampering on the way.** The proof covers the answer and the reply, so whoever posts a vote can't flip it.
 - **No giveaway writing style.** Secret replies come from a ready-made list, because your friends know how you type.
 - **No late additions.** Once a chat starts, the list of friends is locked.
-- **What you're buying is private too.** The item and the excuse are locked with a key only the chat has. The price isn't hidden.
+- **You know who's in, not who said no.** Everyone gives a name when they join, so a stranger stands out. Names are never linked to votes, and nobody can swap one on the way.
+- **The rest of the world sees none of it.** Names, the item and the excuse are locked with a key only the chat has. Every locked name is the same length. The price isn't hidden.
 
 ## Check it yourself
 
@@ -67,15 +68,15 @@ Details that took some care:
 npm run check:testnet
 ```
 
-This runs a whole chat on testnet in about a minute and a half. It also tries to cheat: voting twice, flipping a vote, voting as an outsider, reusing an old vote, joining with a fake invite, and taking the money early. Each one must be refused.
+This runs a whole chat on testnet in about a minute and a half. It also tries to cheat: voting twice, flipping a vote, voting as an outsider, reusing an old vote, joining with a fake invite, swapping someone's name, and taking the money early. Each one must be refused.
 
-With [Rust](https://rustup.rs) installed, this runs 17 contract tests against real proofs:
+With [Rust](https://rustup.rs) installed, this runs 18 contract tests against real proofs:
 
 ```bash
 cargo test --release
 ```
 
-The contract is in [`contracts/chat/src/lib.rs`](contracts/chat/src/lib.rs) and the proof check is in [`secret.rs`](contracts/chat/src/secret.rs). The live contract was built from this source with Rust 1.101.0 and Stellar CLI 30.1.0, using `stellar contract build --optimize`. Its SHA-256 is `6425352b8f66fc9f5a0fbe09b61a0ee82dbf56aa727c762db9d667884065b8b0`.
+The contract is in [`contracts/chat/src/lib.rs`](contracts/chat/src/lib.rs) and the proof check is in [`secret.rs`](contracts/chat/src/secret.rs). The live contract was built from this source with Rust 1.101.0 and Stellar CLI 30.1.0, using `stellar contract build --optimize`. Its SHA-256 is `e43c669e3fca0619fef7ae2e4d3ac0e76fb0679f661917ff56fc4d50096247d1`.
 
 ## What's real and what's pretend
 
@@ -88,7 +89,7 @@ The contract is in [`contracts/chat/src/lib.rs`](contracts/chat/src/lib.rs) and 
 - **If everyone votes the same way, there's no secret.** Three friends, three noes: you know. That's why a chat needs at least three friends, and four or more is better.
 - **It can't stop you using your bank card.** It only guards what you put in the pot.
 - **It can't check what you really bought.** You could say "groceries" and pay your own second wallet.
-- **You could invite yourself.** The owner could join as a fake friend and vote yes. Friends see how many are in the chat, so the page tells them to count heads.
+- **You could still invent a friend.** The owner could join under a made-up name and vote yes. Everyone sees the list of names and is told to look for strangers, but nothing proves a name is real.
 - **It hides you from your friends, not from the network.** Your browser posts your vote directly, so the server that receives it can see your internet address. A version for real money needs a relay.
 - **Friends get ten minutes, and no alert.** They need the page open to see that you've asked. After ten minutes, silence is a no.
 - **Your vote lives in your browser.** Clear it and you can't vote in that chat any more. Silence counts as no.

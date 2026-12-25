@@ -13,4 +13,6 @@ export const readReply = (n: number): { yes: boolean; text: string } => { const 
 
 export const blocked = { stamp: 'Chat said no', under: 'Payment blocked. You’re cooked.' };
 export const bought = { stamp: 'Chat said yes', under: 'Payment sent. Let them cook.' };
+/** Pretend friends say they are pretend, everywhere their name shows. */
+export const pretend = ['Sam', 'Noor', 'Kit', 'Zoe', 'Leo', 'Mia', 'Ravi', 'Ana'].map(n => `${n} (pretend)`);
 export const hunt = ['Opp not found.', 'Still not telling you.', 'Even Stellar doesn’t know.', 'Let it go bestie.'];

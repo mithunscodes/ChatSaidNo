@@ -84,6 +84,7 @@ input:not([type=radio]) { width: 100%; min-height: 3rem; border: 3px solid var(-
 label input:not([type=radio]) { margin-top: .4rem; font-size: 1.75rem; font-weight: 900; }
 .pick input { position: absolute; opacity: 0; } .pick span { display: grid; place-items: center; min-height: 2.75rem; padding: 0 1rem; border: 3px solid var(--ink); border-radius: .9rem; cursor: pointer; }
 .pick input:checked + span { background: var(--ink); color: var(--sun); } .pick input:focus-visible + span { outline: 4px solid #2b59ff; outline-offset: 2px; }
+.want label { font-size: 1rem; } .want label input:not([type=radio]) { font-size: 1.25rem; }
 .hint { font-size: .9375rem; color: var(--soft); }
 .want { display: grid; gap: .55rem; } .two { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: .55rem; }
 .faces { display: flex; gap: .3rem; overflow-x: auto; padding: .15rem; } .faces button { flex: none; width: 2.75rem; height: 2.75rem; font-size: 1.35rem; border: 3px solid transparent; border-radius: .8rem; background: var(--chat); } .faces button[aria-pressed=true] { border-color: var(--ink); }

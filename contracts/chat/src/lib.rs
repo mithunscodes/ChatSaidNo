@@ -7,6 +7,9 @@
 //!
 //! A chat is named by its invite key and a purchase by its place in the chat, so two chats never touch
 //! the same storage and any number of them can run at the same moment.
+//!
+//! Everyone in a chat gives a name, locked with a key only the chat has. So friends can see who is in,
+//! and spot a stranger, but a name is never linked to a vote.
 use soroban_sdk::{contract, contracterror, contractevent, contractimpl, contracttype, token, xdr::ToXdr, Address, Bytes, BytesN, Env, Vec};
 
 pub mod secret;
@@ -17,6 +20,7 @@ use secret::Proof;
 pub const MIN_FRIENDS: u32 = 3;
 pub const MAX_FRIENDS: u32 = 16;
 pub const MAX_WORDS: u32 = 512;
+pub const MAX_NAME: u32 = 160;
 const DAY_LEDGERS: u32 = 17_280;
 
 #[contracterror]
@@ -50,6 +54,8 @@ pub enum Error {
     Locked = 13,
     /// That key already has a chat.
     Taken = 14,
+    /// Everyone in a chat needs a name, and it can't be that long.
+    BadName = 15,
 }
 
 #[contracttype]
@@ -101,7 +107,7 @@ pub struct Want { pub price: i128, pub to: Address, pub words: Bytes, pub second
 pub struct Ballot { pub yes: bool, pub reply: u32, pub tag: BytesN<32>, pub proof: Proof }
 
 #[contracttype]
-enum Key { Chat(BytesN<32>), Ask(BytesN<32>, u32), Voted(BytesN<32>, u32, BytesN<32>) }
+enum Key { Chat(BytesN<32>), Names(BytesN<32>), Ask(BytesN<32>, u32), Voted(BytesN<32>, u32, BytesN<32>) }
 
 #[contractevent]
 pub struct Asked { #[topic] pub chat: BytesN<32>, pub ask: u32, pub price: i128 }
@@ -116,25 +122,30 @@ pub struct ChatSaidNo;
 #[contractimpl]
 impl ChatSaidNo {
     /// Start a chat. `chat` is a fresh public key: friends join with the private half, sent to them as an
-    /// invite. `until` is when leftover money comes back.
-    pub fn open(env: Env, owner: Address, token: Address, chat: BytesN<32>, until: u64) -> Result<(), Error> {
+    /// invite. `name` is the owner's, locked. `until` is when leftover money comes back.
+    pub fn open(env: Env, owner: Address, token: Address, chat: BytesN<32>, name: Bytes, until: u64) -> Result<(), Error> {
         owner.require_auth();
         if until <= env.ledger().timestamp() { return Err(Error::BadNumber); }
         if env.storage().persistent().has(&Key::Chat(chat.clone())) { return Err(Error::Taken); }
+        check_name(&name)?;
+        save(&env, &Key::Names(chat.clone()), &Vec::from_array(&env, [name]));
         save(&env, &Key::Chat(chat), &Chat { owner, token, pot: 0, saved: 0, until, friends: Vec::new(&env), group: None, asks: 0 });
         Ok(())
     }
 
     /// Start straight away with friends you already have, such as last month's chat, money in the pot,
-    /// and the first thing you want.
-    pub fn open_again(env: Env, owner: Address, token: Address, chat: BytesN<32>, until: u64, friends: Vec<BytesN<32>>, amount: i128, first: Want) -> Result<(), Error> {
+    /// and the first thing you want. `names` starts with yours, then one per friend in the same order.
+    pub fn open_again(env: Env, owner: Address, token: Address, chat: BytesN<32>, names: Vec<Bytes>, until: u64, friends: Vec<BytesN<32>>, amount: i128, first: Want) -> Result<(), Error> {
         if !(MIN_FRIENDS..=MAX_FRIENDS).contains(&friends.len()) { return Err(Error::BadFriends); }
         for (i, f) in friends.iter().enumerate() {
             if !secret::in_field(&f) { return Err(Error::BadFriends); }
             if friends.first_index_of(&f) != Some(i as u32) { return Err(Error::AlreadyIn); }
         }
         if amount <= 0 { return Err(Error::BadNumber); }
-        Self::open(env.clone(), owner.clone(), token.clone(), chat.clone(), until)?;
+        if names.len() != friends.len() + 1 { return Err(Error::BadName); }
+        for name in names.iter() { check_name(&name)?; }
+        Self::open(env.clone(), owner.clone(), token.clone(), chat.clone(), names.get_unchecked(0), until)?;
+        save(&env, &Key::Names(chat.clone()), &names);
         let mut c = get_chat(&env, &chat)?;
         c.group = Some(secret::fingerprint(&env, &friends));
         c.friends = friends;
@@ -144,18 +155,23 @@ impl ChatSaidNo {
         Ok(())
     }
 
-    /// Join with an invite. The signature covers this chat and this friend, so it cannot be reused.
-    /// Nobody's wallet is involved, so a stranger can post it for them.
-    pub fn join(env: Env, chat: BytesN<32>, friend: BytesN<32>, invited: BytesN<64>) -> Result<u32, Error> {
+    /// Join with an invite. The signature covers this chat, this friend and their locked name, so it cannot
+    /// be reused and the name cannot be swapped. Nobody's wallet is involved, so a stranger can post it.
+    pub fn join(env: Env, chat: BytesN<32>, friend: BytesN<32>, name: Bytes, invited: BytesN<64>) -> Result<u32, Error> {
         let mut c = get_chat(&env, &chat)?;
         if c.group.is_some() { return Err(Error::Started); }
         if c.friends.len() >= MAX_FRIENDS || !secret::in_field(&friend) { return Err(Error::BadFriends); }
         if c.friends.contains(&friend) { return Err(Error::AlreadyIn); }
+        check_name(&name)?;
         let mut m = Bytes::from_slice(&env, b"chat-said-no:join");
         m.append(&env.current_contract_address().to_xdr(&env));
         m.extend_from_array(&chat.to_array());
         m.extend_from_array(&friend.to_array());
+        m.append(&name);
         env.crypto().ed25519_verify(&chat, &m, &invited);
+        let mut names = Self::names(env.clone(), chat.clone())?;
+        names.push_back(name);
+        save(&env, &Key::Names(chat.clone()), &names);
         c.friends.push_back(friend);
         save(&env, &Key::Chat(chat), &c);
         Ok(c.friends.len())
@@ -247,6 +263,8 @@ impl ChatSaidNo {
     }
 
     pub fn chat(env: Env, chat: BytesN<32>) -> Result<Chat, Error> { get_chat(&env, &chat) }
+    /// Everyone's locked names: the owner first, then the friends in the order they joined.
+    pub fn names(env: Env, chat: BytesN<32>) -> Result<Vec<Bytes>, Error> { env.storage().persistent().get(&Key::Names(chat)).ok_or(Error::NoChat) }
     pub fn asked(env: Env, chat: BytesN<32>, ask: u32) -> Result<Ask, Error> { get_ask(&env, &chat, ask) }
 
     /// The number every vote on this purchase is tied to, so a vote cannot be replayed on another one.
@@ -257,6 +275,8 @@ impl ChatSaidNo {
         secret::shorten(&env, env.crypto().sha256(&m).to_array())
     }
 }
+
+fn check_name(name: &Bytes) -> Result<(), Error> { if name.is_empty() || name.len() > MAX_NAME { Err(Error::BadName) } else { Ok(()) } }
 
 fn put_to_chat(env: &Env, chat: BytesN<32>, mut c: Chat, w: Want) -> Result<u32, Error> {
     if c.group.is_none() { return Err(Error::NotStarted); }

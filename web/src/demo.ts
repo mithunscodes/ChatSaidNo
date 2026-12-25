@@ -4,7 +4,7 @@ import { Keypair } from '@stellar/stellar-sdk';
 import address from './address.json';
 import { ChatSaidNo, UNIT, clock, explain, receipt, stranger, syncClock, type Ask, type Done } from './chain.ts';
 import { $, ChatView, money, safe, stamp, wait } from './dom.ts';
-import { hide, newFriend, secretVote, type Files, type Friend } from './secret.ts';
+import { hide, hideName, newFriend, secretVote, type Files, type Friend } from './secret.ts';
 import { chime, pop, slam, tick, wake } from './sound.ts';
 import { NO, YES, blocked, bought, anyReply, hunt, readReply, replyNumber } from './words.ts';
 
@@ -27,11 +27,12 @@ async function setUp(say: (s: string) => void): Promise<Ready> {
   const [owner, shop, poster] = await Promise.all([stranger(), stranger(), stranger(), syncClock()]);
   const invite = Keypair.random(), me = newFriend(), sam = newFriend(), noor = newFriend(), codes = [me, sam, noor].map(f => f.code);
   const words = await hide({ item: 'Sneakers', excuse: 'I had a hard week', face: '👟' }, invite.rawSecretKey());
+  const names = await Promise.all(['Jay', 'You', 'Sam', 'Noor'].map(n => hideName(n, invite.rawSecretKey())));
   const chat = invite.publicKey(), scope = await app.scope(chat, 0), f = await files();
   // Their votes only need the chat's name, so make them while the chat is opening.
   const votes = Promise.all([secretVote(noor, codes, scope, true, 0, f), secretVote(sam, codes, scope, false, replyNumber(false, 2), f)]);
   votes.catch(() => {});
-  await app.openAgain(owner, chat, Math.floor(clock()) + 7 * 86400, codes, BigInt(POT) * UNIT, { price: BigInt(PRICE) * UNIT, to: shop.publicKey(), words, seconds: 120 });
+  await app.openAgain(owner, chat, names, Math.floor(clock()) + 7 * 86400, codes, BigInt(POT) * UNIT, { price: BigInt(PRICE) * UNIT, to: shop.publicKey(), words, seconds: 120 });
   say('Two real secret votes are going in…');
   const ahead = (await app.vote(shop, chat, 0, ...await votes)).value;
   say('Live on Stellar. Waiting for you.');
