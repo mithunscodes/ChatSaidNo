@@ -61,8 +61,8 @@ export async function room(root: HTMLElement, id: string, inviteFromLink?: strin
   const me = mine, invite = Keypair.fromSecret(me.invite), key = invite.rawSecretKey(), owner = me.owner ? Keypair.fromSecret(me.owner) : undefined, friend = me.friend ? newFriend(me.friend) : undefined;
   if (inviteFromLink) history.replaceState(null, '', `#/chat/${id}`); // keep the key out of the address bar
 
-  root.innerHTML = `<div class="stage"><section class="pitch"><a class="mark" href="#/">Chat Said No</a><div id="info"></div></section>
-    <section class="phone" id="phone"><header class="bar"><i class="face" style="--c:#7c4dff">${owner ? 'Y' : 'F'}</i><div><b>${owner ? 'your group chat' : 'the group chat'}</b><small id="who"></small></div></header><ol class="talk" id="talk" aria-live="polite"></ol><div class="tray" id="tray"></div></section></div>`;
+  root.innerHTML = `<div class="stage room"><section class="pitch"><a class="mark" href="#/">Chat Said No</a><div id="info"></div></section>
+    <section class="phone" id="phone"><header class="bar"><i class="face" style="--c:#7c4dff">${owner ? 'Y' : 'F'}</i><div><b>${owner ? 'your group chat' : 'the group chat'}</b><small id="who"></small></div></header><ol class="talk" id="talk" aria-live="polite"></ol><div class="tray" id="tray"><p class="score">Catching up…</p></div></section></div>`;
   const phone = $('#phone'), chat = new ChatView($('#talk')), tray = $('#tray'), info = $('#info'), alive = () => phone.isConnected;
   const asks = new Map<number, { a: Ask; w?: Words; shown: number; el?: HTMLElement; ended?: boolean }>();
   let drawn = '';

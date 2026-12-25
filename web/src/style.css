@@ -102,6 +102,8 @@ label input:not([type=radio]) { margin-top: .4rem; font-size: 1.75rem; font-weig
   .phone { grid-column: 1; grid-row: auto; }
   .pitch { gap: .6rem; } .pitch > p { font-size: 1.0625rem; }
   .phone { height: calc(100dvh - 11.5rem); min-height: 31rem; box-shadow: .35rem .35rem 0 var(--ink); }
+  .stage.room { display: flex; flex-direction: column; height: 100dvh; min-height: 40rem; padding-bottom: 1.25rem; } .room .phone { flex: 1; align-self: stretch; height: auto; min-height: 0; }
+  .room #info { gap: .5rem; } .room .sums dd { font-size: 1.625rem; }
   .sheet { height: auto; min-height: 0; }
   .stamp strong { font-size: 4.6rem; }
 }
