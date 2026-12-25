@@ -30,7 +30,7 @@ Then open http://localhost:5180.
 4. Open **What Stellar saw** and the receipt. Your vote is there. You aren't.
 5. Tap **Start your own chat** to run the whole thing yourself, with real friends or pretend ones.
 
-While Jay and the others argue, the page is opening a real chat on Stellar and casting two real secret votes. That takes about 20 seconds.
+While Jay and the others argue, the page is opening a real chat on Stellar and casting two real secret votes. That takes 15 to 25 seconds, depending on how busy the test network is.
 
 ## It's really on Stellar
 

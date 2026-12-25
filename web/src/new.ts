@@ -6,10 +6,13 @@ import { $, busy, nameBox } from './dom.ts';
 import { hideName } from './secret.ts';
 import { keep, mineList, myName, type Mine } from './store.ts';
 
+const when = (at = Date.now()) =>
+  new Date(at).toLocaleString('en', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
+
 export function newChat(root: HTMLElement): void {
-  const old = mineList();
+  const old = mineList().slice(0, 4);
   root.innerHTML = `<div class="stage"><section class="pitch"><a class="mark" href="#/">Chat Said No</a><h1>Put your money where your friends can see it.</h1><p>You can’t spend any of it without asking. More than half of them have to say yes, and silence means no.</p>
-    ${old.length ? `<p class="old">Your chats: ${old.map((c, i) => `<a href="#/chat/${c}">chat ${i + 1}</a>`).join(' ')}</p>` : ''}</section>
+    ${old.length ? `<p class="old">Your chats: ${old.map(({ chat, mine }) => `<a href="#/chat/${chat}">${mine.owner ? 'yours' : 'a friend’s'}, ${when(mine.at)}</a>`).join(' ')}</p>` : ''}</section>
     <form class="phone sheet" id="form"><h2>New chat</h2>
       ${nameBox('What do your friends call you?')}
       <label>How much goes in the pot?<input id="amount" type="number" min="1" max="9000" value="5000" inputmode="numeric" required></label>
