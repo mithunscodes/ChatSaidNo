@@ -34,6 +34,8 @@ The contract is on testnet at [`CCF6RPZIBQITISGM2XNXY3V2LRQER4EVR5ECVQYVFPGZOLVA
 - [the second no, which blocked the payment and moved 2,400 into savings](https://stellar.expert/explorer/testnet/tx/c52623456e8bb6c7fa3d1c388a1324e329fe889306fe4d3a1b37edd4646d3ef2)
 - [two yeses posted together, which paid the shop](https://stellar.expert/explorer/testnet/tx/9b8f585ce6f9d044e8f2d9ba432e2b1e77ebda987df98c25678baa5f732f84fc)
 
+There's no admin and no way to update the contract. Whoever uploaded it can't change the rules, read a vote or take a pot.
+
 A vote costs about 0.03 XLM and uses 33 million of the 400 million instructions a transaction is allowed.
 
 ## How the secret part works
@@ -66,7 +68,15 @@ runs the 18 contract tests, using real proofs. You need [Rust](https://rustup.rs
 
 The live contract was built from this source with Rust 1.101.0 and Stellar CLI 30.1.0, using `stellar contract build --optimize`. Its SHA-256 is `e43c669e3fca0619fef7ae2e4d3ac0e76fb0679f661917ff56fc4d50096247d1`.
 
-If you change the contract, deploy it and put the new address in `web/src/address.json`. `npm run check` does types and formatting.
+If you change the contract, or testnet has been wiped, upload it again and put the new address in `web/src/address.json`:
+
+```bash
+stellar keys generate me --network testnet --fund
+stellar contract build --optimize
+stellar contract deploy --wasm target/wasm32v1-none/release/chat_said_no.wasm --source me --network testnet
+```
+
+`npm run check` does types and formatting.
 
 ## Finding your way around
 
@@ -75,6 +85,10 @@ The rules are in [`contracts/chat/src/lib.rs`](contracts/chat/src/lib.rs), and [
 ## Things to know before you trust it
 
 It's on testnet and nobody has audited it. The money is free test XLM, the shop is just another wallet, and Jay, Sam and Noor are made up. If you add pretend friends to your own chat they vote at random, though their proofs are real.
+
+It's free to use because it's testnet. Every visitor and every vote gets a throwaway wallet, filled with free test money. With real money somebody would have to pay for those wallets and the fees, and we haven't built that part.
+
+Testnet gets wiped a few times a year. Stellar [says](https://developers.stellar.org/docs/networks) nothing more is scheduled for 2026 and hasn't announced dates for 2027. A wipe would delete every chat and the contract with it, so the live site would stop working until the contract is uploaded again.
 
 If everyone votes the same way there's no secret left. With three friends and three noes, you know. You need at least three friends to start, and four or more is better.
 
