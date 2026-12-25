@@ -74,7 +74,8 @@ dd {
   display: flex;
   flex-direction: column;
 }
-.chat::before {
+.chat::before,
+.how .talk::before {
   content: '';
   position: absolute;
   inset: 0;
@@ -133,6 +134,17 @@ nav > * {
 }
 nav > *:hover {
   color: var(--ink);
+}
+.slim-only {
+  display: none;
+}
+@media (max-width: 34rem) {
+  .wide-only {
+    display: none;
+  }
+  .slim-only {
+    display: inline;
+  }
 }
 .pin {
   margin-top: -1px; /* no hairline of wallpaper between the two */
@@ -586,6 +598,54 @@ button:disabled {
   animation:
     draw var(--for) cubic-bezier(0.4, 0, 0.5, 1) var(--at) forwards,
     show 1ms var(--at) forwards;
+}
+.how {
+  width: min(100% - 1.2rem, 33rem);
+  max-height: calc(100dvh - 1.2rem);
+  padding: 0;
+  border: 0;
+  border-radius: 1.2em;
+  background: var(--back);
+  color: var(--ink);
+  font-size: 0.8em;
+  overflow-y: auto;
+}
+@media (max-width: 34rem) {
+  .how {
+    font-size: 0.92em;
+  }
+}
+.how[open] {
+  animation: up 0.25s cubic-bezier(0.3, 1.4, 0.6, 1);
+}
+.how::backdrop {
+  background: rgb(3 9 15 / 0.75);
+}
+.how h2 {
+  margin: 0;
+  padding: 0.7em 1rem 0.6em;
+  font-size: 1.15em;
+  line-height: 1.1;
+  outline: none;
+}
+.how .talk {
+  position: relative;
+  isolation: isolate;
+  padding: 0.4em 1rem 1.1em;
+  background: var(--wall);
+}
+.how .bubble {
+  max-width: none;
+}
+.fine-print {
+  display: grid;
+  gap: 0.8em;
+  padding: 0.8em 1rem 1em;
+}
+.fine-print p {
+  font-size: 0.9em;
+  color: var(--soft);
+  text-wrap: pretty;
 }
 .scrawl {
   position: fixed;

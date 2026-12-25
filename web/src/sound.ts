@@ -4,7 +4,9 @@ export let on = true;
 export const setSound = (v: boolean) => {
   on = v;
 };
-export const soundLabel = () => (on ? 'Sound on' : 'Sound off');
+/** Words where there is room for them, a speaker on a phone. */
+export const soundLabel = () =>
+  `<span class="wide-only">Sound ${on ? 'on' : 'off'}</span><span class="slim-only" role="img" aria-label="Sound ${on ? 'on' : 'off'}">${on ? '🔊' : '🔇'}</span>`;
 const now = () => {
   ctx ??= new AudioContext();
   return ctx;

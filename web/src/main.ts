@@ -2,6 +2,7 @@ import './style.css';
 import { Keypair } from '@stellar/stellar-sdk';
 import { opening } from './demo.ts';
 import { wallpaper } from './doodles.ts';
+import { how } from './how.ts';
 import { newChat } from './new.ts';
 import { room } from './room.ts';
 import { on, setSound, soundLabel } from './sound.ts';
@@ -24,10 +25,11 @@ function route(): void {
   else opening(root);
 }
 document.addEventListener('click', (e) => {
+  if ((e.target as HTMLElement).closest('#how')) return how();
   const b = (e.target as HTMLElement).closest('#mute');
   if (b) {
     setSound(!on);
-    b.textContent = soundLabel();
+    b.innerHTML = soundLabel();
   }
 });
 addEventListener('hashchange', route);

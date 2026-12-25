@@ -1,0 +1,36 @@
+// "How it works". It opens over the chat instead of replacing it, so nobody loses their place in the demo.
+import address from './address.json';
+import { face, nobody } from './doodles.ts';
+import { scratchedOut } from './pen.ts';
+
+const said = (who: string, text: string) =>
+  `<li class="them">${face(who)}<div class="bubble"><b class="who" data-who="${who}">${who}</b>${text}</div></li>`;
+
+export function how(): void {
+  const el = document.createElement('dialog');
+  el.className = 'how';
+  el.setAttribute('aria-labelledby', 'how-title');
+  el.innerHTML = `<h2 id="how-title" tabindex="-1" autofocus>How it works</h2>
+    <ol class="talk">
+      ${said('Jay', 'I put my money in a pot. I can’t spend it without asking these two and you.')}
+      ${said('Sam', 'Then we vote. More than half of us have to say yes, and not voting is a no.')}
+      <li class="them">${nobody()}<div class="bubble"><b class="who">${scratchedOut()}<span class="sr">Someone</span></b>Nobody can see who voted what. Not even Jay.</div></li>
+      ${said('Noor', 'If it’s a no, the payment gets blocked and the money goes into Jay’s savings.')}
+    </ol>
+    <div class="fine-print">
+      <p>A contract on Stellar holds the pot and counts the votes. Every vote comes with a zero-knowledge proof that it’s from somebody in the chat, without saying who. There’s no server of ours and no admin, so nobody can peek or overrule the chat.</p>
+      <div class="row"><button class="go" id="how-done">Back to the chat</button><a class="plain" href="https://github.com/mithunscodes/ChatSaidNo" target="_blank" rel="noreferrer">Read the code</a><a class="plain" href="https://stellar.expert/explorer/testnet/contract/${address.contract}" target="_blank" rel="noreferrer">See the contract</a></div>
+    </div>`;
+  const leave = () => el.close();
+  el.addEventListener('close', () => {
+    removeEventListener('hashchange', leave);
+    el.remove();
+  });
+  // A tap outside closes it. The box has no padding, so only the outside can be the dialog itself.
+  el.addEventListener('click', (e) => {
+    if (e.target === el || (e.target as HTMLElement).id === 'how-done') leave();
+  });
+  addEventListener('hashchange', leave);
+  document.body.append(el);
+  el.showModal();
+}

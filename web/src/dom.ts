@@ -16,7 +16,7 @@ export const money = (n: number) => n.toLocaleString('en');
 
 /** The frame every screen shares: who is here, one pinned line, the talk, and a place to answer. */
 export const frame = (who: string, pin: string) =>
-  `<main class="chat" id="chat"><header class="top"><div><h1><a href="#/" aria-label="Chat Said No">${logo}</a></h1><p id="who">${who}</p></div><nav><a href="#/new">New chat</a><button id="mute">${soundLabel()}</button></nav></header>
+  `<main class="chat" id="chat"><header class="top"><div><h1><a href="#/" aria-label="Chat Said No">${logo}</a></h1><p id="who">${who}</p></div><nav><button id="how">How it works</button><a href="#/new"><span>New<span class="wide-only"> chat</span></span></a><button id="mute">${soundLabel()}</button></nav></header>
     <div class="pin" id="pin">${pin}</div><ol class="talk" id="talk" aria-live="polite"></ol><div class="tray" id="tray"></div></main>`;
 
 export type Thing = { item: string; excuse: string; face: string };
