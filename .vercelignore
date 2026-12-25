@@ -1,0 +1,7 @@
+target
+contracts
+docs
+scripts
+dist
+node_modules
+.git

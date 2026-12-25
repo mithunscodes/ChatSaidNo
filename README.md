@@ -2,6 +2,8 @@
 
 **Your friends vote in secret on what you buy. You'll never know who said no.**
 
+**Play it now: https://chat-said-no.vercel.app**
+
 ![Chat said no](docs/chat-said-no.jpg)
 
 You put your money in a pot. To spend any of it, you have to ask the group chat. More than half of **all** your friends must say yes, and silence counts as no. If they say no, the payment is blocked and the money goes into your savings.
@@ -12,13 +14,13 @@ The votes are secret, even from you. That is the point: friends only say "no, yo
 
 ## Try it in two minutes
 
-You need [Node](https://nodejs.org) 22.18 or newer. No wallet, no keys, no environment variables.
+Open https://chat-said-no.vercel.app, or run it yourself. You need [Node](https://nodejs.org) 22.18 or newer. No wallet, no keys, no environment variables.
 
 ```bash
 npm install && npm start
 ```
 
-Open http://localhost:5180.
+Then open http://localhost:5180.
 
 1. You land in a group chat. Jay wants sneakers. It's one yes, one no, and **you're the deciding vote**.
 2. Tap **Nah**. About ten seconds later the payment is blocked, for real, on Stellar's test network.
