@@ -387,6 +387,31 @@ nav > *:hover .icon,
   gap: 0.4em 1.1em;
   text-align: left;
 }
+/* The end of the demo: what a stranger can look up about your vote. */
+.saw > div {
+  position: relative;
+  isolation: isolate;
+  max-width: 34em;
+  padding: 1.3em 1.4em 0.9em;
+  border-radius: 0.9em;
+  background: var(--back);
+  font-size: 0.84em;
+}
+/* The line runs along the edge of the card, clear of the words. */
+.saw .outline {
+  inset: -6% -0.9em;
+  width: calc(100% + 1.8em);
+  height: 112%;
+}
+.saw h2 {
+  margin: 0 0 0.3em;
+  color: var(--mine);
+  font-size: 1.25em;
+}
+.saw .scratch {
+  height: 1.2em;
+  margin: 0 0.15em -0.25em 0;
+}
 
 .tray {
   margin-bottom: -1px;

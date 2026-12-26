@@ -8,6 +8,7 @@ import { outlined, solid } from './buttons.ts';
 import { guilty, icon, innocent } from './doodles.ts';
 import { $, ChatView, frame, money, safe, scrawl, stake, wait } from './dom.ts';
 import { hide, hideName, newFriend, secretVote, type Files, type Friend } from './secret.ts';
+import { handwritten, outline, scratchedOut } from './pen.ts';
 import { myName } from './store.ts';
 import { pop, squeak, tick, wake } from './sound.ts';
 import { after, anyReply, argument, readReply, replyNumber, type Line } from './words.ts';
@@ -234,14 +235,31 @@ export async function opening(root: HTMLElement): Promise<void> {
     $('#confess').onclick = answer('it was me', lines.confessed);
 
     function last(): void {
-      tray.innerHTML = `<div class="row"><a class="go" href="#/new">${solid('Start your own', icon('add'))}</a>${tag ? `<button class="plain" id="saw">${outlined('What Stellar saw', icon('eye'))}</button>` : ''}<button class="plain" id="again">${outlined('Again', icon('again'))}</button></div>`;
+      chat.aside(saw(yes, done, tag)).classList.add('saw');
+      tray.innerHTML = `<div class="row"><a class="go" href="#/new">${solid('Start your own', icon('add'))}</a><button class="plain" data-how>${outlined('How it works', icon('ask'))}</button><button class="plain" id="again">${outlined('Again', icon('again'))}</button></div>`;
       $('#again').onclick = () => opening(root);
-      document.querySelector<HTMLButtonElement>('#saw')?.addEventListener('click', (e) => {
-        (e.currentTarget as HTMLElement).remove();
-        chat.aside(
-          `<dl><dt>Vote</dt><dd>${yes ? 'Yes' : 'No'}, from someone in this chat</dd><dt>Who</dt><dd>Stellar doesn’t know. It checked a proof that the voter is in this chat, and the proof doesn’t say which one</dd><dt>Sent by</dt><dd>A new wallet, used once</dd><dt>Voted before?</dt><dd>No. A second vote would carry the same tag, <code>${tag.slice(0, 12)}</code>, and get refused</dd><dt>Cost</dt><dd>${done.fee.toFixed(4)} XLM</dd></dl>`,
-        );
-      });
     }
   }
+}
+
+/** Everything the network knows about what just happened. The one thing missing is a name. */
+function saw(yes: boolean | undefined, done: Done<Ask>, tag: string): string {
+  const rows =
+    yes === undefined
+      ? [
+          ['Votes', 'One yes, one no, and one that never came'],
+          ['From', `${scratchedOut()} Stellar doesn’t know who voted, or who didn’t`],
+          ['So', 'It’s a no. More than half of Jay’s friends have to say yes'],
+        ]
+      : [
+          ['Vote', yes ? 'Yes' : 'No'],
+          ['From', `${scratchedOut()} Someone in this chat. There’s a proof of that, and it doesn’t say which one`],
+          ['Sent by', 'A new wallet, used once, so it says nothing about you'],
+          ['Voting twice', `Gets refused. A second vote would have the same tag, <code>${tag.slice(0, 8)}</code>`],
+        ];
+  rows.push([
+    'Cost',
+    `${done.fee.toFixed(4)} XLM. <a href="${receipt(done.hash)}" target="_blank" rel="noreferrer">See it on Stellar</a>`,
+  ]);
+  return `${outline()}<h2>${handwritten('What Stellar saw')}</h2><dl>${rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl>`;
 }

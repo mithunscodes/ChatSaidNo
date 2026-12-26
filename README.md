@@ -14,6 +14,8 @@ You can see who's in the chat, but you can't see who voted what, and neither can
 
 The link above drops you into a chat where Jay wants sneakers, it's one yes and one no, and you're the last to vote. Tap NAH and about ten seconds later the payment gets blocked on Stellar's test network. Jay will then ask who did it. You can lie.
 
+At the end it shows you what Stellar saw of your vote, which is a lot, but not that it was you.
+
 After that you can start your own chat, with real friends or pretend ones. "How it works" at the top has the short version of this page.
 
 To run it yourself you need [Node](https://nodejs.org) 22.18 or newer:
