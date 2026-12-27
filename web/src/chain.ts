@@ -45,8 +45,12 @@ export async function stranger(): Promise<Keypair> {
   }
 }
 
-const offline = (e: unknown) => /fetch|network|timeout|load failed/i.test(String((e as Error)?.message ?? e));
-/** Wi-Fi drops for a second now and then. Ask again before bothering anyone. Safe to repeat: Stellar takes a transaction once. */
+/** The SDK says "Account not found" for any hiccup while it looks a wallet up, so that one is worth another go too. */
+const offline = (e: unknown) =>
+  /fetch|network|timeout|load failed|account not found|status code (429|5\d\d)/i.test(
+    String((e as Error)?.message ?? e),
+  );
+/** Wi-Fi drops and Stellar gets busy. Ask again before bothering anyone. Safe to repeat: Stellar takes a transaction once. */
 async function patiently<T>(job: () => Promise<T>): Promise<T> {
   for (let go = 1; ; go++) {
     try {
@@ -127,7 +131,11 @@ export class ChatSaidNo {
     const tx = await patiently(async () => (await this.client(as))[name](args));
     tx.result?.unwrap?.();
     await tx.sign();
-    const sent = await patiently(() => server.sendTransaction(tx.signed));
+    const sent = await patiently(async () => {
+      const s = await server.sendTransaction(tx.signed);
+      if (s.status === 'TRY_AGAIN_LATER') throw new Error('The network is busy');
+      return s;
+    });
     if (sent.status === 'ERROR') throw new Error('Stellar would not take that. Try again.');
     for (let i = 0; i < 60; i++) {
       await new Promise((r) => setTimeout(r, 600));
