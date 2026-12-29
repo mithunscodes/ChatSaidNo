@@ -10,15 +10,23 @@ You know when you send "should I buy this" to the group chat, everyone says no, 
 
 You can see who's in the chat, but you can't see who voted what, and neither can anyone else. Otherwise it wouldn't work. People don't like telling a friend "you already have four pairs" when that friend can be annoyed at them about it.
 
+## Who it's for
+
+People who can't trust themselves with their own money, but do trust their friends. It's for the big wants, the sneakers and the concert tickets, not for every coffee.
+
+Locking your own money away sounds like something nobody would sign up for, but they do. When a bank in the Philippines offered 710 customers an account they couldn't freely take money out of, [28% of them opened one](https://isps.yale.edu/research/publications/isps06-009). This is that, except the lock is your group chat. The secret voting is our bet on top, and nobody has tested that part yet.
+
 ## Trying it
 
-The link above drops you into a chat where Jay wants sneakers, it's one yes and one no, and you're the last to vote. Tap NAH and about ten seconds later the payment gets blocked on Stellar's test network. Jay will then ask who did it. You can lie.
+The link above starts with three short pages about who Jay is and what you're doing there. Then you're in a chat where Jay wants sneakers, it's one yes and one no, and you're the last to vote. Tap NAH, pick a roast, and about ten seconds later the payment gets blocked on Stellar's test network. Jay will then ask who did it. You can lie.
 
 At the end it shows you what Stellar saw of your vote, which is a lot, but not that it was you.
 
 After that you can start your own chat, with real friends or pretend ones. "How it works" at the top has the short version of this page.
 
-To run it yourself you need [Node](https://nodejs.org) 22.18 or newer:
+## How to run it
+
+You need [Node](https://nodejs.org) 22.18 or newer:
 
 ```bash
 npm install && npm start
@@ -26,7 +34,9 @@ npm install && npm start
 
 and then open http://localhost:5180.
 
-The opening argument between Jay and Sam lasts as long as it does because the page is busy: it's opening a real chat on Stellar and casting two real secret votes in it, which takes 15 to 25 seconds.
+There's nothing to configure and there are no keys to add. The page talks straight to Stellar's test network, using the contract that's already there.
+
+While you read the opening pages, the app is opening a real chat on Stellar and casting two real secret votes in it, which takes 15 to 25 seconds. If you skip ahead, Jay and Sam argue until it's done. The paper people are a film: we built the set in three.js and shot it one pose at a time, and the app only plays the videos.
 
 ## On Stellar
 
@@ -92,13 +102,17 @@ It's free to use because it's testnet. Every visitor and every vote gets a throw
 
 Testnet gets wiped a few times a year. Stellar [says](https://developers.stellar.org/docs/networks) nothing more is scheduled for 2026 and hasn't announced dates for 2027. A wipe would delete every chat and the contract with it, so the live site would stop working until the contract is uploaded again.
 
-If everyone votes the same way there's no secret left. With three friends and three noes, you know. You need at least three friends to start, and four or more is better.
+If everyone votes the same way there's no secret left. With three friends and three noes, you know. You need at least three friends to start, and five is better.
+
+What if one of your friends just wants you to fail? They get one vote like everyone else. They can't touch the money, can't vote twice, and can't say yes to anything you didn't ask for. In a group of five you'd still only need three of the other four. But you won't find out who it is, and you can't remove them once the chat has started.
 
 You can invent a friend, join as them and vote yes. Everyone sees the list of names and gets told to look out for strangers, but nothing proves that a name is a real person.
 
 It only guards what you put in the pot. It can't stop you using your bank card, and it can't tell whether "groceries" was really groceries.
 
 Your vote is hidden from your friends, but the server that receives it can see your internet address. For real money it would need a relay in between.
+
+Keys stay in your browser. Every chat makes its own throwaway test wallets and voting secrets, and they're saved in your browser's storage without a password. They're never sent to us, because there's no server of ours to send them to. The invite link contains a key too: whoever has the link can read the chat and join it until it starts. That's fine for test money, but real money would need a proper wallet.
 
 Nobody gets a notification. You can give friends ten minutes, an hour or a day to vote, but they have to have the page open to notice. And your place in a chat is saved in your browser, so if you clear it you can't vote there any more.
 
