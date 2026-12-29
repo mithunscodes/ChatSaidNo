@@ -55,7 +55,7 @@ export class ChatView {
     }).observe(list);
   }
   /**
-   * The chat never moves on its own. People read at their own speed, so anything that doesn't fit waits
+   * The chat never moves while they talk. People read at their own speed, so anything that doesn't fit waits
    * below, and a button says how much.
    */
   private unread(): HTMLElement[] {
@@ -85,9 +85,9 @@ export class ChatView {
     this.look();
     this.to(li);
   }
-  /** Straight to the newest, for walking into a chat that is already going. */
-  end(): void {
-    this.list.scrollTo({ top: this.list.scrollHeight });
+  /** Down to the newest: when you walk into a chat that is already going, and when it's your turn to vote. */
+  end(behavior: ScrollBehavior = 'auto'): void {
+    this.list.scrollTo({ top: this.list.scrollHeight, behavior });
     this.look();
   }
   private add(html: string, kind = ''): HTMLElement {

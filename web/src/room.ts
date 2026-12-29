@@ -68,6 +68,7 @@ export async function room(root: HTMLElement, id: string, inviteFromLink?: strin
   const asks = new Map<number, { a: Ask; w?: Thing; shown: number; el?: boolean; ended?: boolean }>();
   files().catch(() => {}); // now, so a vote never waits for them
   let drawn = '',
+    called = -1,
     choosing: { ask: number; yes: boolean } | undefined, // voted, but still picking what to say
     names: string[] = [],
     met = 0; // names[0] is the owner, names[1] the first friend
@@ -308,6 +309,8 @@ export async function room(root: HTMLElement, id: string, inviteFromLink?: strin
     };
     // Somebody else's vote can redraw this while you are still picking.
     if (choosing?.ask === n) return why(choosing.yes);
+    if (called !== n) chat.end('smooth'); // once per purchase, not every time somebody votes
+    called = n;
     const pick = (yes: boolean) => (e: Event) => {
       wake();
       burst(e.currentTarget as HTMLElement, yes);

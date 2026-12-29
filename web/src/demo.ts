@@ -192,6 +192,7 @@ export async function opening(root: HTMLElement, story = nextStory()): Promise<v
     clockwork = window.setTimeout(count, 1000);
   };
   vote();
+  chat.end('smooth');
 
   function failed(e: unknown): void {
     console.error(e);
