@@ -21,7 +21,7 @@ export const how = (): Promise<void> =>
         next: 'Next',
       },
       {
-        film: 'sheets-sneakers',
+        film: 'you',
         colour: '#59d3bd',
         title: 'Friends vote *in *secret.',
         text: 'To spend any of it, Jay has to ask. More than half the chat has to say yes, and not voting is a no.',

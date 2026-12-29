@@ -116,7 +116,11 @@ const CUP = 'M5 32C6 24 26 24 28 32L28 54C26 62 7 62 5 54Z',
     'M4 30C14 36 22 36 30 33C42 28 54 33 60 38C64 31 58 22 62 14C66 4 86 4 88 15C90 24 78 27 78 37C78 52 66 59 46 59C22 59 8 49 4 30Z',
   SHADE = 'M60 6L66 -10L86 -10L93 6Z',
   BEAK = 'M86 11L102 16L86 21Z',
-  TICKET = 'M4 10L96 10L96 28C89 30 89 43 96 45L96 61L4 61L4 45C11 43 11 30 4 28Z';
+  TICKET = 'M4 10L96 10L96 28C89 30 89 43 96 45L96 61L4 61L4 45C11 43 11 30 4 28Z',
+  JACKET = 'M24 5C34 1 40 0 41 0C45 7 55 7 59 0C62 0 68 1 76 5L78 60L22 60Z',
+  SLEEVE = 'M24 6L4 20L9 58L21 58L23 32L30 32L30 24Z',
+  SLEEVE2 = 'M76 6L96 20L91 58L79 58L77 32L70 32L70 24Z',
+  CASE = 'M10 14L90 14C94 14 96 17 96 21L96 53C96 57 94 60 90 60L10 60C6 60 4 57 4 53L4 21C4 17 6 14 10 14Z';
 const THINGS = {
   sneakers: [
     [SHOE],
@@ -161,6 +165,25 @@ const THINGS = {
     ],
     ['M70 16L70 21', 'M70 29L70 34', 'M70 42L70 47', 'M70 55L70 56', 'M20 28L54 28', 'M20 42L44 42'],
   ],
+  jackets: [
+    [JACKET, SLEEVE, SLEEVE2],
+    [
+      [SLEEVE, '#f6f1e7'],
+      [SLEEVE2, '#f6f1e7'],
+      [JACKET, '#2f9e63'],
+    ],
+    ['M50 8L50 59', 'M23 53L77 53', 'M56 19L57 20', 'M56 31L57 32', 'M56 43L57 44', 'M32 22L42 22'],
+  ],
+  trip: [
+    [CASE, 'M38 15L38 4L62 4L62 15'],
+    [
+      [CASE, '#ff8a3d'],
+      ['M18 14L26 14L26 60L18 60Z', '#a5501f'],
+      ['M74 14L82 14L82 60L74 60Z', '#a5501f'],
+      ['M50 27C35 27 35 48 50 48C65 48 65 27 50 27Z', '#ffdd33'],
+    ],
+    ['M38 14L38 4L62 4L62 14'],
+  ],
 } satisfies Record<string, [string[], string[][], string[]]>;
 export type Item = keyof typeof THINGS;
 const ITEMS: Record<string, Item> = {
@@ -169,6 +192,8 @@ const ITEMS: Record<string, Item> = {
   '🎮': 'console',
   '🦢': 'goose',
   '🎟️': 'ticket',
+  '🧥': 'jackets',
+  '🧳': 'trip',
 };
 /** Which of our own drawings goes with a picture somebody picked, if we have one. */
 export const itemFor = (face: string): Item | undefined => ITEMS[face];

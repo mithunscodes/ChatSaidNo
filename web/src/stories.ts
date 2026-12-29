@@ -1,4 +1,4 @@
-// Five different evenings. Same Jay, same friends, and never the same one twice in a row.
+// Five silly evenings, never the same one twice in a row, and two that aren't silly. Same Jay, same friends.
 import type { Item } from './doodles.ts';
 import { replyNumber, type Line } from './words.ts';
 
@@ -12,8 +12,12 @@ export type Story = {
   title: string;
   text: string;
   opener: string;
-  /** Why this money is better off in savings. */
+  /** What the no was good for, once the money is safe. */
   saved: string;
+  /** What happened to the money. */
+  kept: string;
+  /** Not a joke this time, so nobody gets roasted. This is what its button says. */
+  serious?: string;
   /** One yes and one no are always in before you, so it's always up to you. */
   votes: { noor: [yes: boolean, reply: number]; sam: [yes: boolean, reply: number] };
   /** They argue for as long as Stellar needs. Most people only see the first few lines. */
@@ -32,7 +36,8 @@ export const stories: Story[] = [
     title: 'Jay wants *these.',
     text: '2,400 for sneakers. Jay already owns four pairs.',
     opener: 'chat should i buy this',
-    saved: 'can’t blow it on shoes now',
+    saved: 'That’s 2,400 closer to moving out, and no closer to a fifth pair.',
+    kept: 'went into Jay’s savings instead',
     votes: { noor: yes(0), sam: no(2) },
     argument: [
       ['Sam', 'you said that last week'],
@@ -93,7 +98,8 @@ export const stories: Story[] = [
     title: 'Now it’s *headphones.',
     text: '3,200 for headphones. Jay already owns four. Jay has two ears.',
     opener: 'chat. hear me out',
-    saved: 'still only has two ears',
+    saved: 'That’s 3,200 closer to moving out. Jay still only has two ears.',
+    kept: 'went into Jay’s savings instead',
     votes: { noor: no(5), sam: yes(3) },
     argument: [
       ['Noor', 'you have 4 at home', '💀'],
@@ -153,7 +159,8 @@ export const stories: Story[] = [
     title: 'Jay needs *this.',
     text: '4,100 for a games console. Jay already owns four and hasn’t finished a single game.',
     opener: 'chat this is for my future',
-    saved: 'can go finish a game first',
+    saved: 'That’s 4,100 closer to moving out. Jay can go finish a game now.',
+    kept: 'went into Jay’s savings instead',
     votes: { noor: yes(1), sam: no(0) },
     argument: [
       ['Sam', 'finish ONE game first', '👀'],
@@ -212,7 +219,8 @@ export const stories: Story[] = [
     title: 'Jay found *a *goose.',
     text: '1,900 for a lamp shaped like a goose. Yes, Jay already owns four.',
     opener: 'chat i need her',
-    saved: 'only has four geese',
+    saved: 'That’s 1,900 closer to moving out. Four geese will have to do.',
+    kept: 'went into Jay’s savings instead',
     votes: { noor: no(5), sam: yes(0) },
     argument: [
       ['Noor', 'what am i looking at', '👀'],
@@ -271,7 +279,8 @@ export const stories: Story[] = [
     title: 'Jay has *to *go.',
     text: '3,600 for one night in the front row. Jay has already been to four last tours.',
     opener: 'chat this is urgent',
-    saved: 'can catch the next last tour',
+    saved: 'That’s 3,600 closer to moving out. There’s always the next last tour.',
+    kept: 'went into Jay’s savings instead',
     votes: { noor: yes(5), sam: no(3) },
     argument: [
       ['Sam', 'it was their last tour LAST year', '💀'],
@@ -320,6 +329,128 @@ export const stories: Story[] = [
         ['Sam', 'nah that was noor'],
         ['Noor', 'anyway can i come', '👀'],
         ['Jay', 'bring tissues'],
+      ],
+    },
+  },
+];
+
+/** The same vote when it matters more. Offered at the end, so everybody gets to see they exist. */
+export const serious: Story[] = [
+  {
+    item: 'jackets',
+    want: { item: 'Matching jackets', excuse: 'we’d finally look like a team', face: '🧥' },
+    price: 4500,
+    title: 'The *club’s money.',
+    text: 'Jay looks after it, does all the work, and wants 4,500 of it for matching jackets. Nobody wants to be the one who says no.',
+    opener: 'ok hear me out. matching jackets',
+    saved: 'It stays with the club, and nobody had to be the bad guy.',
+    kept: 'stayed with the club',
+    serious: 'The club’s money',
+    votes: { noor: yes(3), sam: no(5) },
+    argument: [
+      ['Sam', 'thats almost everything we have'],
+      ['Noor', 'jay does do all the work though'],
+      ['Sam', 'thats why nobody ever says no'],
+      ['Jay', 'you can say no. i wont be weird'],
+      ['Sam', 'you were weird about the banner'],
+      ['Jay', 'it was a good banner'],
+      ['Noor', 'what about the tournament'],
+      ['Jay', 'we can raise more'],
+      ['Noor', 'ok lets just vote. no names'],
+    ],
+    no: {
+      first: [
+        ['Jay', 'oh'],
+        ['Jay', 'ok. who was it'],
+        ['Noor', 'does it matter'],
+        ['Sam', 'we can still pay for the tournament'],
+      ],
+      denied: [
+        ['Jay', 'fine. i would have been weird about it'],
+        ['Sam', 'you would'],
+        ['Noor', 'we love you. no jackets', '❤️'],
+      ],
+      confessed: [
+        ['Jay', 'youre covering for someone'],
+        ['Noor', 'maybe it was all of us'],
+        ['Sam', 'we love you. no jackets', '❤️'],
+      ],
+    },
+    yes: {
+      first: [
+        ['Jay', '🕺'],
+        ['Jay', 'WE ARE A TEAM NOW', '🔥'],
+        ['Sam', 'who said yes'],
+        ['Noor', 'not telling'],
+      ],
+      denied: [
+        ['Sam', 'so we have 500 left'],
+        ['Noor', 'well look great being broke'],
+        ['Jay', 'send me your sizes'],
+      ],
+      confessed: [
+        ['Sam', 'so we have 500 left'],
+        ['Noor', 'well look great being broke'],
+        ['Jay', 'send me your sizes'],
+      ],
+    },
+  },
+  {
+    item: 'trip',
+    want: { item: 'A weekend away', excuse: 'i just need one nice thing', face: '🧳' },
+    price: 2800,
+    title: 'Jay is *in *debt.',
+    text: 'Jay is paying it off and asked friends to guard the money. Now Jay wants 2,800 of it for a weekend away.',
+    opener: 'i know what youre going to say',
+    saved: 'That’s 2,800 closer to being free, and nobody had to say it to Jay’s face.',
+    kept: 'is still there for the debt',
+    serious: 'A friend in debt',
+    votes: { noor: no(6), sam: yes(6) },
+    argument: [
+      ['Noor', 'you were doing so well'],
+      ['Sam', 'its one weekend. let them breathe'],
+      ['Noor', 'i dont want to be the one who says no'],
+      ['Sam', 'nobody does. thats why we vote'],
+      ['Jay', 'i havent bought anything in 3 months'],
+      ['Noor', 'i know. im proud of you'],
+      ['Jay', 'then you know why im asking'],
+      ['Sam', 'whatever happens were still here'],
+      ['Noor', 'always'],
+    ],
+    no: {
+      first: [
+        ['Jay', 'ok'],
+        ['Jay', 'honestly? thank you'],
+        ['Noor', 'proud of you'],
+        ['Sam', 'come to mine this weekend. free food'],
+      ],
+      denied: [
+        ['Jay', 'i wont ask who it was'],
+        ['Noor', 'good'],
+        ['Sam', 'three more months and youre free', '❤️'],
+      ],
+      confessed: [
+        ['Jay', 'then thank you. really'],
+        ['Noor', 'thats what were here for'],
+        ['Sam', 'three more months and youre free', '❤️'],
+      ],
+    },
+    yes: {
+      first: [
+        ['Jay', 'wait really?'],
+        ['Jay', 'thank you. i needed this'],
+        ['Noor', 'ok but back on it monday'],
+        ['Sam', 'send pictures'],
+      ],
+      denied: [
+        ['Jay', 'whoever you are, i owe you one'],
+        ['Noor', 'you owe the bank one'],
+        ['Jay', 'back on it monday. promise', '❤️'],
+      ],
+      confessed: [
+        ['Jay', 'i owe you one'],
+        ['Noor', 'you owe the bank one'],
+        ['Jay', 'back on it monday. promise', '❤️'],
       ],
     },
   },

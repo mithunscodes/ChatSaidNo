@@ -5,14 +5,15 @@ import address from './address.json';
 import { ChatSaidNo, UNIT, clock, explain, receipt, stranger, syncClock, type Ask, type Done } from './chain.ts';
 import { ballots, burst, onReason, reasons } from './ballot.ts';
 import { outlined, solid } from './buttons.ts';
-import { guilty, icon, innocent } from './doodles.ts';
+import { guilty, icon, innocent, thing } from './doodles.ts';
 import { $, ChatView, frame, money, safe, saved, scrawl, stake, wait } from './dom.ts';
 import { intro } from './intro.ts';
+import { load } from './scene.ts';
 import { hide, hideName, newFriend, secretVote, type Files, type Friend } from './secret.ts';
 import { handwritten, outline, scratchedOut } from './pen.ts';
 import { myName } from './store.ts';
 import { pop, squeak, tick, wake } from './sound.ts';
-import { nextStory, type Story } from './stories.ts';
+import { nextStory, serious, type Story } from './stories.ts';
 import { readReply, silence, type Line } from './words.ts';
 
 /** The two files that make proofs. Fetched once when the page opens, so a tap never waits for the network. */
@@ -78,10 +79,9 @@ async function setUp(story: Story, say: (s: string) => void): Promise<Ready> {
   return { chat, me, codes, scope, poster, closes: ahead.closes, ahead };
 }
 
-export async function opening(root: HTMLElement): Promise<void> {
+export async function opening(root: HTMLElement, story = nextStory()): Promise<void> {
   root.innerHTML = frame('Jay, Sam, Noor, you', '<small>Jay, Sam and Noor are made up. The vote is real.</small>');
-  const story = nextStory(),
-    { want } = story,
+  const { want } = story,
     price = money(story.price),
     page = $('#chat'),
     chat = new ChatView($('#talk')),
@@ -160,7 +160,7 @@ export async function opening(root: HTMLElement): Promise<void> {
   const why = (yes: boolean) => {
     wake();
     burst($(yes ? '#yes' : '#no'), yes);
-    tray.innerHTML = reasons(yes, now.ahead.replies);
+    tray.innerHTML = reasons(yes, story.serious ? 'kind' : 'jokes', now.ahead.replies);
     $('#back').onclick = vote;
     onReason(tray, (reply) => {
       picked = true;
@@ -196,7 +196,7 @@ export async function opening(root: HTMLElement): Promise<void> {
   function failed(e: unknown): void {
     console.error(e);
     tray.innerHTML = `<p class="oops">${safe(explain(e))}</p><button class="go" id="retry">${solid('Try again', icon('again'))}</button>`;
-    $('#retry').onclick = () => opening(root);
+    $('#retry').onclick = () => opening(root, story);
   }
 
   async function finish(yes: boolean | undefined, mine = 0): Promise<void> {
@@ -227,12 +227,9 @@ export async function opening(root: HTMLElement): Promise<void> {
   async function aftermath(ok: boolean, yes: boolean | undefined, done: Done<Ask>, tag: string): Promise<void> {
     tray.innerHTML = '';
     await scrawl(page, ok);
-    if (!ok && here())
-      await saved(page, want.face, price, `It went into Jay’s savings. Jay gets it back later, and ${story.saved}.`);
+    if (!ok && here()) await saved(page, want.face, price, story.saved);
     if (!here()) return;
-    chat.focus(
-      chat.answer(want, ok, ok ? `${price} went to the shop.` : `The ${price} went into Jay’s savings instead.`),
-    );
+    chat.focus(chat.answer(want, ok, ok ? `${price} went to the shop.` : `The ${price} ${story.kept}.`));
     chat.aside(
       `That really happened on Stellar. <a href="${receipt(done.hash)}" target="_blank" rel="noreferrer">Here’s the receipt</a>`,
     );
@@ -255,7 +252,12 @@ export async function opening(root: HTMLElement): Promise<void> {
 
     function last(): void {
       chat.aside(saw(yes, done, tag)).classList.add('saw');
-      tray.innerHTML = `<div class="row"><a class="go" href="#/new">${solid('Start your own', icon('add'))}</a><button class="plain" data-how>${outlined('How it works', icon('ask'))}</button><button class="plain" id="again">${outlined('Again', icon('again'))}</button></div>`;
+      const more = serious.filter((s) => s !== story);
+      tray.innerHTML = `<p><b>${story.serious ? 'Same secret vote, bigger reason.' : 'It’s not just for shopping.'}</b> Try ${more.length > 1 ? 'a serious one' : 'the other one'}:</p><div class="row">${more.map((s) => `<button class="go" data-try="${s.item}">${solid(s.serious!, thing(s.item))}</button>`).join('')}</div><div class="row"><a class="plain" href="#/new">${outlined('Start your own', icon('add'))}</a><button class="plain" id="again">${outlined(story.serious ? 'A silly one' : 'Again', icon('again'))}</button></div>`;
+      for (const s of more) {
+        load(`jay-${s.item}`);
+        $(`[data-try=${s.item}]`).onclick = () => opening(root, s);
+      }
       $('#again').onclick = () => opening(root);
     }
   }

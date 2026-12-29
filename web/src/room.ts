@@ -286,7 +286,7 @@ export async function room(root: HTMLElement, id: string, inviteFromLink?: strin
     tray.innerHTML = `${stake(w, money(units(a.price)), `${a.yes} yes, ${a.no} no so far.`, `Nobody sees how you vote. Ends ${moment(a.closes)}.`)}${ballots(names[0])}`;
     const why = (yes: boolean) => {
       choosing = { ask: n, yes };
-      tray.innerHTML = reasons(yes);
+      tray.innerHTML = reasons(yes, 'both');
       $('#back').onclick = () => {
         choosing = undefined;
         ballot(n, a, w);

@@ -11,6 +11,8 @@ export const replies: { yes: string[]; no: string[] } = {
     'fine. treat yourself',
     'youve been good lately',
     'buy it before i do',
+    'you earned this one',
+    'ok, but then back on it',
   ],
   no: [
     'be so serious right now',
@@ -19,7 +21,17 @@ export const replies: { yes: string[]; no: string[] } = {
     'put the phone down',
     'your bank account is crying',
     'absolutely not',
+    'love you, but no',
+    'not this month',
+    'ask me again when its sorted',
+    'proud of you, but no',
   ],
+};
+/** Which ones to offer: jokes, the kinder ones, or in a real chat a bit of both. */
+export const picks = {
+  jokes: { yes: [0, 1, 2, 3, 4, 5], no: [0, 1, 2, 3, 4, 5] },
+  kind: { yes: [3, 4, 6, 7], no: [6, 7, 8, 9] },
+  both: { yes: [0, 3, 4, 5, 6, 7], no: [0, 1, 2, 5, 6, 7] },
 };
 /** On chain a reply is one number: a yes keeps its place in the list, a no adds 100. */
 export const replyNumber = (yes: boolean, n: number): number => (yes ? n : 100 + n);

@@ -200,7 +200,7 @@ export async function scrawl(root: HTMLElement, yes: boolean): Promise<void> {
   el.setAttribute('role', 'status');
   el.innerHTML = `${verdict(yes, pace)}<p>${yes ? 'Chat said yes. Payment sent.' : 'Chat said no. Payment blocked.'}</p>`;
   root.append(el);
-  setTimeout(() => rain(root, yes ? ['👟', '🎉', '💸'] : ['💀', '😭', '🚫']), yes ? 500 : 420);
+  setTimeout(() => rain(root, yes ? ['🛍️', '🎉', '💸'] : ['💀', '😭', '🚫']), yes ? 500 : 420);
   if (!yes) {
     root.classList.remove('shake');
     void root.offsetWidth;

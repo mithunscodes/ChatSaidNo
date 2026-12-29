@@ -338,6 +338,11 @@ nav > *:hover .icon,
   stroke: #fff;
   stroke-width: 10;
 }
+.go .thing {
+  flex: none;
+  width: 2.1em;
+  margin: -0.5em 0;
+}
 .pic .thing {
   margin: 0.06em 0 0.1em;
 }

@@ -18,7 +18,7 @@ Locking your own money away sounds like something nobody would sign up for, but 
 
 ## Trying it
 
-The link above starts with three short pages about who Jay is and what you're doing there. Then you're in a chat where Jay wants something, it's one yes and one no, and you're the last to vote. There are five different chats, and you get a new one each time. One of them is about a lamp shaped like a goose. Tap NAH, pick a roast, and about ten seconds later the payment gets blocked on Stellar's test network. Jay will then ask who did it. You can lie.
+The link above starts with three short pages about who Jay is and what you're doing there. Then you're in a chat where Jay wants something, it's one yes and one no, and you're the last to vote. There are five different chats, and you get a new one each time. One of them is about a lamp shaped like a goose. At the end you can try two that aren't jokes: a club whose treasurer wants to spend its money, and a friend who's paying off a debt. Tap NAH, pick a roast, and about ten seconds later the payment gets blocked on Stellar's test network. Jay will then ask who did it. You can lie.
 
 At the end it shows you what Stellar saw of your vote, which is a lot, but not that it was you.
 
@@ -118,7 +118,9 @@ Nobody gets a notification. You can give friends ten minutes, an hour or a day t
 
 ## What else it could be for
 
-Flatmates with a kitty, a club and its treasurer, a family helping someone out of debt, a small team with a budget. In all of those somebody ends up spending shared money because nobody wanted to be the one to say no.
+Flatmates with a kitty, a club and its treasurer, a family helping someone out of debt, a small team with a budget. In all of those somebody ends up spending the money because nobody wanted to be the one to say no.
+
+One catch: whatever's left goes back to whoever opened the pot. For a club or a flat that has to be someone you trust to hand it over. Splitting it back between everyone isn't built.
 
 ## Credits
 
