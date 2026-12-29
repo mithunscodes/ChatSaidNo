@@ -66,16 +66,25 @@ export const clink = (n: number) => {
   tone(1500 + (n % 4) * 170, 1480 + (n % 4) * 170, 0.16, 0.07, 'triangle');
   tone(2700 + (n % 3) * 210, 2690, 0.1, 0.03);
 };
+let playing: AudioBufferSourceNode | undefined,
+  turn = 0;
 /** A piece of the film's own sound. Quiet failure is fine: the picture says it all. */
 export const clip = async (url: string) => {
   if (!on || !ctx) return;
+  const mine = ++turn;
   try {
     const src = ctx.createBufferSource();
     src.buffer = await ctx.decodeAudioData(await (await fetch(url)).arrayBuffer());
+    if (!on || mine !== turn) return; // they turned the page while it was loading
     src.connect(ctx.destination);
-    if (on) src.start();
-    return src;
+    src.start();
+    playing = src;
   } catch {
-    return;
+    /* no sound, then */
   }
+};
+export const unclip = () => {
+  turn++;
+  playing?.stop();
+  playing = undefined;
 };

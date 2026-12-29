@@ -106,11 +106,76 @@ export const disguised = () =>
     `${lines(['M24 52C24 39 46 39 46 52C46 66 24 66 24 52', 'M56 52C56 39 78 39 78 52C78 66 56 66 56 52', 'M46 50L56 50', 'M49 56C41 71 62 71 54 56'])}<path d="M51 75C40 67 29 73 24 83C37 86 48 84 51 78C55 84 66 85 78 81C73 72 62 67 51 75" fill="#0c1a26"/>`,
   );
 
-const SHOE = 'M4 40C4 24 8 12 14 8C20 18 30 18 36 10C48 28 66 34 88 38C98 42 98 54 92 58L10 58C4 56 4 48 4 40',
-  SOLE = 'M4 47L95 47C98 54 95 59 92 60L10 60C4 58 3 52 4 47Z';
-/** The sneakers, the same pair as in the film. */
-export const sneakers = () =>
-  `<svg class="shoe" viewBox="-5 0 110 68" aria-hidden="true"><g class="edge">${lines([SHOE])}</g><path d="${SHOE}" fill="#ff4632"/><path d="${SOLE}" fill="#f6f1e7"/>${lines(['M42 18L34 26', 'M52 25L44 33', 'M62 30L55 38', 'M12 34C22 38 30 36 38 42'])}</svg>`;
+/** Each thing Jay wants: the outline, then [shape, colour], then the lines on top. */
+const CUP = 'M5 32C6 24 26 24 28 32L28 54C26 62 7 62 5 54Z',
+  CUP2 = 'M95 32C94 24 74 24 72 32L72 54C74 62 93 62 95 54Z',
+  BAND = 'M12 38C6 -14 94 -14 88 38L78 38C82 2 18 2 22 38Z',
+  SHOE = 'M4 40C4 24 8 12 14 8C20 18 30 18 36 10C48 28 66 34 88 38C98 42 98 54 92 58L10 58C4 56 4 48 4 40',
+  PLAYER = 'M5 20C5 11 10 8 18 8L82 8C90 8 95 11 95 20L95 50C95 58 90 61 82 61L18 61C10 61 5 58 5 50Z',
+  GOOSE =
+    'M4 30C14 36 22 36 30 33C42 28 54 33 60 38C64 31 58 22 62 14C66 4 86 4 88 15C90 24 78 27 78 37C78 52 66 59 46 59C22 59 8 49 4 30Z',
+  SHADE = 'M60 6L66 -10L86 -10L93 6Z',
+  BEAK = 'M86 11L102 16L86 21Z',
+  TICKET = 'M4 10L96 10L96 28C89 30 89 43 96 45L96 61L4 61L4 45C11 43 11 30 4 28Z';
+const THINGS = {
+  sneakers: [
+    [SHOE],
+    [
+      [SHOE, '#ff4632'],
+      ['M4 47L95 47C98 54 95 59 92 60L10 60C4 58 3 52 4 47Z', '#f6f1e7'],
+    ],
+    ['M42 18L34 26', 'M52 25L44 33', 'M62 30L55 38', 'M12 34C22 38 30 36 38 42'],
+  ],
+  headphones: [
+    [BAND, CUP, CUP2],
+    [
+      [BAND, '#f6f1e7'],
+      [CUP, '#3aa0ff'],
+      [CUP2, '#3aa0ff'],
+    ],
+    ['M16 38L16 49', 'M84 38L84 49'],
+  ],
+  console: [
+    [PLAYER],
+    [
+      [PLAYER, '#59d3bd'],
+      ['M29 15L71 15L71 54L29 54Z', '#12283c'],
+      ['M50 45C38 36 38 24 45 24C49 24 50 28 50 30C51 28 52 24 56 24C62 25 62 36 50 45Z', '#ff4632'],
+    ],
+    ['M17 27L17 41', 'M10 34L24 34', 'M83 25L84 26', 'M83 41L84 42'],
+  ],
+  goose: [
+    [GOOSE, SHADE, BEAK, 'M34 58L34 64', 'M56 58L56 64'],
+    [
+      [BEAK, '#ff9d2e'],
+      [GOOSE, '#fbf7ee'],
+      [SHADE, '#ffcf3f'],
+    ],
+    ['M25 43C34 50 46 50 55 43', 'M77 14L78 15', 'M34 59L34 64L29 64', 'M56 59L56 64L51 64'],
+  ],
+  ticket: [
+    [TICKET],
+    [
+      [TICKET, '#ff6fae'],
+      ['M85 25L88 32L95 32L89 37L91 44L85 40L79 44L81 37L75 32L82 32Z', '#ffdd33'],
+    ],
+    ['M70 16L70 21', 'M70 29L70 34', 'M70 42L70 47', 'M70 55L70 56', 'M20 28L54 28', 'M20 42L44 42'],
+  ],
+} satisfies Record<string, [string[], string[][], string[]]>;
+export type Item = keyof typeof THINGS;
+const ITEMS: Record<string, Item> = {
+  '👟': 'sneakers',
+  '🎧': 'headphones',
+  '🎮': 'console',
+  '🦢': 'goose',
+  '🎟️': 'ticket',
+};
+/** Which of our own drawings goes with a picture somebody picked, if we have one. */
+export const itemFor = (face: string): Item | undefined => ITEMS[face];
+export const thing = (item: Item): string => {
+  const [edge, shapes, on] = THINGS[item];
+  return `<svg class="thing" viewBox="-6 -16 114 86" aria-hidden="true"><g class="edge">${lines(edge)}</g>${shapes.map(([d, colour]) => `<path d="${d}" fill="${colour}"/>`).join('')}${lines(on)}</svg>`;
+};
 
 /** Somebody. That's all anyone gets. */
 export const nobody = () =>

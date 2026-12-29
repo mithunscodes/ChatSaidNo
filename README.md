@@ -18,7 +18,7 @@ Locking your own money away sounds like something nobody would sign up for, but 
 
 ## Trying it
 
-The link above starts with three short pages about who Jay is and what you're doing there. Then you're in a chat where Jay wants sneakers, it's one yes and one no, and you're the last to vote. Tap NAH, pick a roast, and about ten seconds later the payment gets blocked on Stellar's test network. Jay will then ask who did it. You can lie.
+The link above starts with three short pages about who Jay is and what you're doing there. Then you're in a chat where Jay wants something, it's one yes and one no, and you're the last to vote. There are five different chats, and you get a new one each time. One of them is about a lamp shaped like a goose. Tap NAH, pick a roast, and about ten seconds later the payment gets blocked on Stellar's test network. Jay will then ask who did it. You can lie.
 
 At the end it shows you what Stellar saw of your vote, which is a lot, but not that it was you.
 
@@ -92,7 +92,7 @@ stellar contract deploy --wasm target/wasm32v1-none/release/chat_said_no.wasm --
 
 ## Finding your way around
 
-The rules are in [`contracts/chat/src/lib.rs`](contracts/chat/src/lib.rs), and [`secret.rs`](contracts/chat/src/secret.rs) next to it checks a single vote. On the web side, [`chain.ts`](web/src/chain.ts) talks to Stellar, [`secret.ts`](web/src/secret.ts) makes the votes, [`demo.ts`](web/src/demo.ts) is the opening scene and [`room.ts`](web/src/room.ts) is your own chat. The marker pen is [`pen.ts`](web/src/pen.ts), and the faces and wallpaper it drew are in [`doodles.ts`](web/src/doodles.ts). All the slang is in [`words.ts`](web/src/words.ts), because it won't age well.
+The rules are in [`contracts/chat/src/lib.rs`](contracts/chat/src/lib.rs), and [`secret.rs`](contracts/chat/src/secret.rs) next to it checks a single vote. On the web side, [`chain.ts`](web/src/chain.ts) talks to Stellar, [`secret.ts`](web/src/secret.ts) makes the votes, [`demo.ts`](web/src/demo.ts) is the opening scene, [`stories.ts`](web/src/stories.ts) is what they argue about, [`scene.ts`](web/src/scene.ts) plays the film pages and [`room.ts`](web/src/room.ts) is your own chat. The marker pen is [`pen.ts`](web/src/pen.ts), and the faces and wallpaper it drew are in [`doodles.ts`](web/src/doodles.ts). The rest of the slang is in [`words.ts`](web/src/words.ts), because it won't age well.
 
 ## Things to know before you trust it
 

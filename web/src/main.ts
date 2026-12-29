@@ -25,7 +25,7 @@ function route(): void {
   else opening(root);
 }
 document.addEventListener('click', (e) => {
-  if ((e.target as HTMLElement).closest('#how, [data-how]')) return how();
+  if ((e.target as HTMLElement).closest('#how, [data-how]')) return void how();
   const b = (e.target as HTMLElement).closest('#mute');
   if (b) {
     setSound(!on);

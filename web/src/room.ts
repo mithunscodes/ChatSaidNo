@@ -4,7 +4,7 @@ import { UNIT, clock, explain, stranger, syncClock, type Ask, type Chat } from '
 import { ballots, burst, onReason, reasons } from './ballot.ts';
 import { outlined, relabel, solid } from './buttons.ts';
 import { app, files } from './demo.ts';
-import { disguised, icon } from './doodles.ts';
+import { disguised, icon, itemFor } from './doodles.ts';
 import { $, ChatView, NAMES, busy, frame, money, nameBox, safe, saved, scrawl, stake, type Thing } from './dom.ts';
 import { load as reel } from './scene.ts';
 import { hide, hideName, newFriend, readName, secretVote, unhide } from './secret.ts';
@@ -67,7 +67,6 @@ export async function room(root: HTMLElement, id: string, inviteFromLink?: strin
   tray.innerHTML = '<p class="wait">Catching up…</p>';
   const asks = new Map<number, { a: Ask; w?: Thing; shown: number; el?: boolean; ended?: boolean }>();
   files().catch(() => {}); // now, so a vote never waits for them
-  reel('saved');
   let drawn = '',
     choosing: { ask: number; yes: boolean } | undefined, // voted, but still picking what to say
     names: string[] = [],
@@ -113,6 +112,7 @@ export async function room(root: HTMLElement, id: string, inviteFromLink?: strin
       asks.set(n, k);
       k.a = a;
       const w = readable(k.w);
+      if (a.state === 'voting') reel(`saved-${itemFor(w.face) ?? 'bag'}`);
       if (!k.el) {
         chat.want(owner ? undefined : names[0], w, money(units(a.price)));
         if (!first) pop();
@@ -133,6 +133,7 @@ export async function room(root: HTMLElement, id: string, inviteFromLink?: strin
           if (!ok && alive())
             await saved(
               screen,
+              w.face,
               price,
               `${owner ? 'Your friends just stopped you, and' : `You all just stopped ${them()}, and`} the money went into savings.${sofar === price ? '' : ` That’s ${sofar} saved so far.`}`,
             );

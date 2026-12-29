@@ -1,6 +1,6 @@
 import { explain } from './chain.ts';
 import { relabel, solid } from './buttons.ts';
-import { face, icon, nobody, sneakers } from './doodles.ts';
+import { face, icon, itemFor, nobody, thing } from './doodles.ts';
 import { logo, pointed, scratchedOut, verdict } from './pen.ts';
 import { moment } from './scene.ts';
 import { NAME_LENGTH } from './secret.ts';
@@ -22,8 +22,11 @@ export const frame = (who: string, pin: string) =>
     <div class="pin" id="pin">${pin}</div><ol class="talk" id="talk" aria-live="polite"></ol><div class="tray" id="tray"></div></main>`;
 
 export type Thing = { item: string; excuse: string; face: string };
-/** Whatever they want, as big as you like. Sneakers get drawn, because we know those. */
-const picture = (t: Thing) => (t.face === '👟' ? sneakers() : safe(t.face));
+/** Whatever they want. If we have a drawing of it, that beats an emoji. */
+const picture = (t: Thing) => {
+  const ours = itemFor(t.face);
+  return ours ? thing(ours) : safe(t.face);
+};
 
 /** What is being voted on and how it is going, right above the buttons. */
 export const stake = (t: Thing, price: string, now: string, small: string) =>
@@ -209,9 +212,9 @@ export async function scrawl(root: HTMLElement, yes: boolean): Promise<void> {
 }
 
 /** What a no is for. It gets a whole page to itself, because it is the reason to use this at all. */
-export const saved = (root: HTMLElement, amount: string, text: string) =>
+export const saved = (root: HTMLElement, face: string, amount: string, text: string) =>
   moment('Money saved', root, {
-    film: 'saved',
+    film: `saved-${itemFor(face) ?? 'bag'}`,
     colour: '#3ed07a',
     title: `Chat saved *${amount}`,
     text,

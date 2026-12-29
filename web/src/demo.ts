@@ -12,7 +12,8 @@ import { hide, hideName, newFriend, secretVote, type Files, type Friend } from '
 import { handwritten, outline, scratchedOut } from './pen.ts';
 import { myName } from './store.ts';
 import { pop, squeak, tick, wake } from './sound.ts';
-import { after, argument, readReply, replyNumber, type Line } from './words.ts';
+import { nextStory, type Story } from './stories.ts';
+import { readReply, silence, type Line } from './words.ts';
 
 /** The two files that make proofs. Fetched once when the page opens, so a tap never waits for the network. */
 const once = async (name: string) => {
@@ -32,9 +33,7 @@ export function files(): Promise<Files> {
   return loading;
 }
 export const app = new ChatSaidNo(address.contract);
-const PRICE = 2400,
-  POT = 5000,
-  WANT = { item: 'Sneakers', excuse: 'i had a hard week', face: '👟' };
+const POT = 5000;
 type Ready = {
   chat: string;
   me: Friend;
@@ -47,10 +46,9 @@ type Ready = {
 
 /** How long a message needs before the next one, for somebody who reads slowly. */
 const reading = (text: string) => 500 + text.length * 55;
-let introduced = false;
 
-/** Open a real chat, ask to buy the sneakers, and cast the two pretend friends' real votes. */
-async function setUp(say: (s: string) => void): Promise<Ready> {
+/** Open a real chat, ask for whatever it is this time, and cast the two pretend friends' real votes. */
+async function setUp(story: Story, say: (s: string) => void): Promise<Ready> {
   say('Opening a real chat on Stellar…');
   const [owner, shop, poster] = await Promise.all([stranger(), stranger(), stranger(), syncClock()]);
   const invite = Keypair.random(),
@@ -58,19 +56,19 @@ async function setUp(say: (s: string) => void): Promise<Ready> {
     sam = newFriend(),
     noor = newFriend(),
     codes = [me, sam, noor].map((f) => f.code);
-  const words = await hide(WANT, invite.rawSecretKey());
+  const words = await hide(story.want, invite.rawSecretKey());
   const names = await Promise.all(['Jay', 'You', 'Sam', 'Noor'].map((n) => hideName(n, invite.rawSecretKey())));
   const chat = invite.publicKey(),
     scope = await app.scope(chat, 0),
     f = await files();
   // Their votes only need the chat's name, so make them while the chat is opening.
   const votes = Promise.all([
-    secretVote(noor, codes, scope, true, 0, f),
-    secretVote(sam, codes, scope, false, replyNumber(false, 2), f),
+    secretVote(noor, codes, scope, ...story.votes.noor, f),
+    secretVote(sam, codes, scope, ...story.votes.sam, f),
   ]);
   votes.catch(() => {});
   await app.openAgain(owner, chat, names, Math.floor(clock()) + 7 * 86400, codes, BigInt(POT) * UNIT, {
-    price: BigInt(PRICE) * UNIT,
+    price: BigInt(story.price) * UNIT,
     to: shop.publicKey(),
     words,
     seconds: 600, // long enough that reading slowly never costs anyone their vote
@@ -82,13 +80,16 @@ async function setUp(say: (s: string) => void): Promise<Ready> {
 
 export async function opening(root: HTMLElement): Promise<void> {
   root.innerHTML = frame('Jay, Sam, Noor, you', '<small>Jay, Sam and Noor are made up. The vote is real.</small>');
-  const page = $('#chat'),
+  const story = nextStory(),
+    { want } = story,
+    price = money(story.price),
+    page = $('#chat'),
     chat = new ChatView($('#talk')),
     tray = $('#tray'),
     here = () => page.isConnected;
   // The buttons are there from the start, too faint to press, so nothing jumps when it's time to vote.
   tray.innerHTML = `<p class="wait" id="step"></p><div class="soon" inert>${ballots('Jay')}</div>`;
-  const ready = setUp((s) => {
+  const ready = setUp(story, (s) => {
     const step = page.querySelector('#step');
     if (step) step.textContent = s;
   });
@@ -119,22 +120,21 @@ export async function opening(root: HTMLElement): Promise<void> {
     }
   };
 
-  if (!introduced) await intro(money(PRICE), page);
-  introduced = true;
+  await intro(story, page);
   if (!here()) return;
   await wait(350);
   pop();
-  chat.say('chat should i buy this', 'Jay');
+  chat.say(story.opener, 'Jay');
   await wait(900);
-  const picture = chat.want('Jay', WANT, money(PRICE));
+  const picture = chat.want('Jay', want, price);
   await wait(1500);
   // If Stellar isn't ready yet they argue for as long as it needs, so there is never a loading screen.
-  await talk(argument.slice(0, 1));
+  await talk(story.argument.slice(0, 1));
   if (!here()) return;
   chat.point(picture);
   squeak(5, 190);
   await wait(1200);
-  await talk(argument.slice(1), (i) => !!broken || (!!real && i >= 1));
+  await talk(story.argument.slice(1), (i) => !!broken || (!!real && i >= 1));
   try {
     real ??= await ready;
   } catch (e) {
@@ -179,8 +179,8 @@ export async function opening(root: HTMLElement): Promise<void> {
     }
     if (score) {
       score.innerHTML = stake(
-        WANT,
-        money(PRICE),
+        want,
+        price,
         'One yes, one no. You decide.',
         `${left > 60 ? 'Take your time.' : `${left}s left.`} If you say nothing, it’s a no.`,
       );
@@ -228,25 +228,17 @@ export async function opening(root: HTMLElement): Promise<void> {
     tray.innerHTML = '';
     await scrawl(page, ok);
     if (!ok && here())
-      await saved(
-        page,
-        money(PRICE),
-        'It went into Jay’s savings. Jay gets it back later, and can’t blow it on shoes now.',
-      );
+      await saved(page, want.face, price, `It went into Jay’s savings. Jay gets it back later, and ${story.saved}.`);
     if (!here()) return;
     chat.focus(
-      chat.answer(
-        WANT,
-        ok,
-        ok ? `${money(PRICE)} went to the shop.` : `The ${money(PRICE)} went into Jay’s savings instead.`,
-      ),
+      chat.answer(want, ok, ok ? `${price} went to the shop.` : `The ${price} went into Jay’s savings instead.`),
     );
     chat.aside(
       `That really happened on Stellar. <a href="${receipt(done.hash)}" target="_blank" rel="noreferrer">Here’s the receipt</a>`,
     );
     await wait(1600);
     sad = !ok;
-    const lines = after[ok ? 'yes' : yes === undefined ? 'silent' : 'no'];
+    const lines = ok ? story.yes : yes === undefined ? silence : story.no;
     await talk(lines.first);
     if (!here()) return;
     tray.innerHTML = `<p>They’re all looking at you.</p><div class="row"><button class="go" id="deny">${solid('Not me', innocent(myName()))}</button><button class="go" id="confess">${solid('It was me', guilty(myName()))}</button></div>`;

@@ -1,38 +1,54 @@
 // "How it works". It opens over the chat instead of replacing it, so nobody loses their place in the demo.
 import address from './address.json';
-import { outlined, solid } from './buttons.ts';
-import { face, icon, nobody } from './doodles.ts';
-import { scratchedOut } from './pen.ts';
+import { outlined } from './buttons.ts';
+import { icon } from './doodles.ts';
+import { $ } from './dom.ts';
+import { book } from './scene.ts';
 
-const said = (who: string, text: string) =>
-  `<li class="them">${face(who)}<div class="bubble"><b class="who" data-who="${who}">${who}</b>${text}</div></li>`;
+const link = (to: string, label: string, what: 'code' | 'paper') =>
+  `<a class="plain" href="${to}" target="_blank" rel="noreferrer">${outlined(label, icon(what))}</a>`;
 
-export function how(): void {
-  const el = document.createElement('dialog');
-  el.className = 'how';
-  el.setAttribute('aria-labelledby', 'how-title');
-  el.innerHTML = `<h2 id="how-title" tabindex="-1" autofocus>How it works</h2>
-    <ol class="talk">
-      ${said('Jay', 'I put my fun money in a pot, for big wants like sneakers. Nobody has to vote on my coffee.')}
-      ${said('Sam', 'To spend it, Jay has to ask us. More than half of us have to say yes, and not voting is a no.')}
-      <li class="them">${nobody()}<div class="bubble"><b class="who">${scratchedOut()}<span class="sr">Someone</span></b>Nobody can see who voted what. Not even Jay.</div></li>
-      ${said('Noor', 'If it’s a no, the payment gets blocked and the money goes into Jay’s savings.')}
-      ${said('Sam', 'And if one of us just hates Jay? That’s still only one vote, and they can’t touch the money.')}
-    </ol>
-    <div class="fine-print">
-      <p>A contract on Stellar holds the pot and counts the votes. Every vote comes with a zero-knowledge proof that it’s from somebody in the chat, without saying who. There’s no server of ours and no admin, so nobody can peek or overrule the chat.</p>
-      <div class="row"><button class="go" id="how-done">${solid('Back to the chat')}</button><a class="plain" href="https://github.com/mithunscodes/ChatSaidNo" target="_blank" rel="noreferrer">${outlined('The code', icon('code'))}</a><a class="plain" href="https://stellar.expert/explorer/testnet/contract/${address.contract}" target="_blank" rel="noreferrer">${outlined('The contract', icon('paper'))}</a></div>
-    </div>`;
-  const leave = () => el.close();
-  el.addEventListener('close', () => {
-    removeEventListener('hashchange', leave);
-    el.remove();
-  });
-  // A tap outside closes it. The box has no padding, so only the outside can be the dialog itself.
-  el.addEventListener('click', (e) => {
-    if (e.target === el || (e.target as HTMLElement).closest('#how-done')) leave();
-  });
-  addEventListener('hashchange', leave);
-  document.body.append(el);
-  el.showModal();
-}
+export const how = (): Promise<void> =>
+  book(
+    'How it works',
+    $('#app'),
+    [
+      {
+        film: 'pot',
+        colour: '#ff9ccf',
+        title: 'Money goes in *the *pot.',
+        text: 'It’s for big wants, not every coffee. A contract on Stellar holds it, with no admin, so even Jay can’t sneak it out.',
+        next: 'Next',
+      },
+      {
+        film: 'sheets-sneakers',
+        colour: '#59d3bd',
+        title: 'Friends vote *in *secret.',
+        text: 'To spend any of it, Jay has to ask. More than half the chat has to say yes, and not voting is a no.',
+        next: 'Next',
+      },
+      {
+        film: 'box',
+        colour: '#ffdd33',
+        title: 'It never learns *who.',
+        text: 'Your vote proves you’re in the chat and haven’t voted yet, but not which one you are. It’s called a zero-knowledge proof.',
+        next: 'Next',
+      },
+      {
+        film: 'saved-sneakers',
+        colour: '#3ed07a',
+        title: 'A no is *savings.',
+        text: 'The payment gets blocked and the money is set aside. Jay gets it back later, on a date picked at the start.',
+        next: 'Next',
+      },
+      {
+        film: 'sheets-goose',
+        colour: '#ff9ccf',
+        title: 'What about *haters?',
+        text: 'They get one vote, and they can’t touch the money. With five friends, you only need three of the other four.',
+        extra: `<div class="row">${link('https://github.com/mithunscodes/ChatSaidNo', 'The code', 'code')}${link(`https://stellar.expert/explorer/testnet/contract/${address.contract}`, 'The contract', 'paper')}</div>`,
+        next: 'Got it',
+      },
+    ],
+    'Close',
+  );
