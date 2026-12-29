@@ -48,7 +48,7 @@ The contract is on testnet at [`CCF6RPZIBQITISGM2XNXY3V2LRQER4EVR5ECVQYVFPGZOLVA
 
 There's no admin and no way to update the contract. Whoever uploaded it can't change the rules, read a vote or take a pot.
 
-A vote costs about 0.03 XLM and uses 33 million of the 400 million instructions a transaction is allowed.
+A vote costs between 0.03 and 0.05 XLM and uses 33 million of the 400 million instructions a transaction is allowed.
 
 ## How the secret part works
 
