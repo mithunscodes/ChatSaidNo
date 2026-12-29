@@ -56,6 +56,8 @@ export type Scene = {
 };
 
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+/** Goes up when something is filmed again, so nobody keeps seeing the old one. */
+const CUT = 2;
 const upright = matchMedia('(max-aspect-ratio: 1/1)');
 const reels = new Map<string, HTMLVideoElement>();
 /** Fetches one before it is needed, tall for a phone and wide for a laptop. */
@@ -66,8 +68,8 @@ export function load(name: Reel): HTMLVideoElement {
   const v = document.createElement('video');
   v.muted = v.playsInline = true;
   v.preload = 'auto';
-  v.poster = `film/${name}-${shape}.jpg`;
-  v.src = `film/${name}-${shape}.mp4`;
+  v.poster = `film/${name}-${shape}.jpg?${CUT}`;
+  v.src = `film/${name}-${shape}.mp4?${CUT}`;
   v.setAttribute('aria-hidden', 'true');
   v.onended = () => {
     if (!v.isConnected || calm()) return;
