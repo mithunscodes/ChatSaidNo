@@ -3,15 +3,16 @@
 import { Keypair } from '@stellar/stellar-sdk';
 import address from './address.json';
 import { ChatSaidNo, UNIT, clock, explain, receipt, stranger, syncClock, type Ask, type Done } from './chain.ts';
-import { ballots, burst } from './ballot.ts';
+import { ballots, burst, onReason, reasons } from './ballot.ts';
 import { outlined, solid } from './buttons.ts';
 import { guilty, icon, innocent } from './doodles.ts';
-import { $, ChatView, frame, money, safe, scrawl, stake, wait } from './dom.ts';
+import { $, ChatView, frame, money, safe, saved, scrawl, stake, wait } from './dom.ts';
+import { intro } from './intro.ts';
 import { hide, hideName, newFriend, secretVote, type Files, type Friend } from './secret.ts';
 import { handwritten, outline, scratchedOut } from './pen.ts';
 import { myName } from './store.ts';
 import { pop, squeak, tick, wake } from './sound.ts';
-import { after, anyReply, argument, readReply, replyNumber, type Line } from './words.ts';
+import { after, argument, readReply, replyNumber, type Line } from './words.ts';
 
 /** The two files that make proofs. Fetched once when the page opens, so a tap never waits for the network. */
 const once = async (name: string) => {
@@ -30,7 +31,6 @@ export function files(): Promise<Files> {
   });
   return loading;
 }
-files().catch(() => {});
 export const app = new ChatSaidNo(address.contract);
 const PRICE = 2400,
   POT = 5000,
@@ -44,6 +44,10 @@ type Ready = {
   closes: number;
   ahead: Ask;
 };
+
+/** How long a message needs before the next one, for somebody who reads slowly. */
+const reading = (text: string) => 500 + text.length * 55;
+let introduced = false;
 
 /** Open a real chat, ask to buy the sneakers, and cast the two pretend friends' real votes. */
 async function setUp(say: (s: string) => void): Promise<Ready> {
@@ -69,7 +73,7 @@ async function setUp(say: (s: string) => void): Promise<Ready> {
     price: BigInt(PRICE) * UNIT,
     to: shop.publicKey(),
     words,
-    seconds: 120,
+    seconds: 600, // long enough that reading slowly never costs anyone their vote
   });
   say('Two secret votes are going in…');
   const ahead = (await app.vote(shop, chat, 0, ...(await votes))).value;
@@ -77,18 +81,16 @@ async function setUp(say: (s: string) => void): Promise<Ready> {
 }
 
 export async function opening(root: HTMLElement): Promise<void> {
-  root.innerHTML = frame(
-    'Jay, Sam, Noor, you',
-    '<p>Your friends vote in secret on what you buy. You’ll never know who said no.</p>',
-  );
+  root.innerHTML = frame('Jay, Sam, Noor, you', '<small>Jay, Sam and Noor are made up. The vote is real.</small>');
   const page = $('#chat'),
     chat = new ChatView($('#talk')),
     tray = $('#tray'),
     here = () => page.isConnected;
-  tray.innerHTML = '<p class="wait" id="step"></p>';
-  chat.note('Jay, Sam and Noor are made up. The vote is real, on Stellar’s test network.');
+  // The buttons are there from the start, too faint to press, so nothing jumps when it's time to vote.
+  tray.innerHTML = `<p class="wait" id="step"></p><div class="soon" inert>${ballots('Jay')}</div>`;
   const ready = setUp((s) => {
-    $('#step', page).textContent = s;
+    const step = page.querySelector('#step');
+    if (step) step.textContent = s;
   });
   let real: Ready | undefined,
     broken: unknown,
@@ -105,7 +107,7 @@ export async function opening(root: HTMLElement): Promise<void> {
   const talk = async (lines: Line[], stop = (_: number) => false) => {
     for (const [i, [who, text, reactions = '']] of lines.entries()) {
       if (!here() || stop(i)) return;
-      const said = await chat.type(text, who, 550 + text.length * 22, sad && who === 'Jay');
+      const said = await chat.type(text, who, 500 + text.length * 16, sad && who === 'Jay');
       pop();
       await wait(240);
       for (const r of new Intl.Segmenter().segment(reactions)) {
@@ -113,21 +115,26 @@ export async function opening(root: HTMLElement): Promise<void> {
         tick();
         await wait(260);
       }
+      await wait(reading(text));
     }
   };
 
+  if (!introduced) await intro(money(PRICE), page);
+  introduced = true;
+  if (!here()) return;
   await wait(350);
   pop();
   chat.say('chat should i buy this', 'Jay');
-  await wait(450);
+  await wait(900);
   const picture = chat.want('Jay', WANT, money(PRICE));
-  // They argue for as long as Stellar needs, so there is never a loading screen.
+  await wait(1500);
+  // If Stellar isn't ready yet they argue for as long as it needs, so there is never a loading screen.
   await talk(argument.slice(0, 1));
   if (!here()) return;
   chat.point(picture);
   squeak(5, 190);
-  await wait(1000);
-  await talk(argument.slice(1), (i) => !!broken || (!!real && i >= 3));
+  await wait(1200);
+  await talk(argument.slice(1), (i) => !!broken || (!!real && i >= 1));
   try {
     real ??= await ready;
   } catch (e) {
@@ -139,38 +146,52 @@ export async function opening(root: HTMLElement): Promise<void> {
   const now = real;
   for (const n of now.ahead.replies) {
     const r = readReply(n);
-    await wait(550);
+    await wait(500);
     pop();
     chat.secret(r.text, r.yes);
+    await wait(reading(r.text));
   }
-  tray.innerHTML = `<div id="score"></div>${ballots('Jay')}`;
-  const choose = (yes: boolean | undefined) => {
-    if (!picked) {
+  const vote = () => {
+    tray.innerHTML = `<div id="score"></div>${ballots('Jay')}`;
+    $('#no').onclick = () => why(false);
+    $('#yes').onclick = () => why(true);
+    count();
+  };
+  const why = (yes: boolean) => {
+    wake();
+    burst($(yes ? '#yes' : '#no'), yes);
+    tray.innerHTML = reasons(yes, now.ahead.replies);
+    $('#back').onclick = vote;
+    onReason(tray, (reply) => {
       picked = true;
-      wake();
-      if (yes !== undefined) burst($(yes ? '#yes' : '#no'), yes);
-      finish(yes);
-    }
+      finish(yes, reply);
+    });
   };
-  $('#no').onclick = () => choose(false);
-  $('#yes').onclick = () => choose(true);
+  let clockwork = 0;
   const count = () => {
+    clearTimeout(clockwork);
     if (picked || !here()) return;
-    const left = Math.max(0, now.closes - Math.floor(clock()));
-    $('#score').innerHTML = stake(
-      WANT,
-      money(PRICE),
-      'One yes, one no. You decide.',
-      `${left}s left. If you say nothing, it’s a no.`,
-    );
-    if (!left) return choose(undefined);
-    if (left <= 10) {
-      tick();
-      $('.votes').classList.add('late');
+    const left = Math.max(0, now.closes - Math.floor(clock())),
+      score = page.querySelector('#score');
+    if (!left) {
+      picked = true;
+      return void finish(undefined);
     }
-    setTimeout(count, 1000);
+    if (score) {
+      score.innerHTML = stake(
+        WANT,
+        money(PRICE),
+        'One yes, one no. You decide.',
+        `${left > 60 ? 'Take your time.' : `${left}s left.`} If you say nothing, it’s a no.`,
+      );
+      if (left <= 10) {
+        tick();
+        $('.votes', page).classList.add('late');
+      }
+    }
+    clockwork = window.setTimeout(count, 1000);
   };
-  count();
+  vote();
 
   function failed(e: unknown): void {
     console.error(e);
@@ -178,9 +199,7 @@ export async function opening(root: HTMLElement): Promise<void> {
     $('#retry').onclick = () => opening(root);
   }
 
-  async function finish(yes: boolean | undefined): Promise<void> {
-    let mine = anyReply(!!yes);
-    while (now.ahead.replies.includes(mine)) mine = anyReply(!!yes); // don't sound like whoever went before you
+  async function finish(yes: boolean | undefined, mine = 0): Promise<void> {
     tray.innerHTML = `<p class="wait" id="step">${yes === undefined ? 'Time’s up. Telling Stellar…' : 'Scratching your name out…'}</p>`;
     try {
       let done: Done<Ask>,
@@ -189,10 +208,10 @@ export async function opening(root: HTMLElement): Promise<void> {
         await wait(6000);
         done = await app.timeUp(now.poster, now.chat, 0);
       } else {
-        const vote = await secretVote(now.me, now.codes, now.scope, yes, mine, await files());
-        tag = [...vote.tag].map((b) => b.toString(16).padStart(2, '0')).join('');
+        const sealed = await secretVote(now.me, now.codes, now.scope, yes, mine, await files());
+        tag = [...sealed.tag].map((b) => b.toString(16).padStart(2, '0')).join('');
         $('#step').textContent = 'Stellar is checking it…';
-        done = await app.vote(now.poster, now.chat, 0, vote);
+        done = await app.vote(now.poster, now.chat, 0, sealed);
         if (!here()) return;
         pop(true);
         chat.secret(readReply(mine).text, yes);
@@ -208,11 +227,19 @@ export async function opening(root: HTMLElement): Promise<void> {
   async function aftermath(ok: boolean, yes: boolean | undefined, done: Done<Ask>, tag: string): Promise<void> {
     tray.innerHTML = '';
     await scrawl(page, ok);
+    if (!ok && here())
+      await saved(
+        page,
+        money(PRICE),
+        'It went into Jay’s savings. Jay gets it back later, and can’t blow it on shoes now.',
+      );
     if (!here()) return;
-    chat.answer(
-      WANT,
-      ok,
-      ok ? `${money(PRICE)} went to the shop.` : `The ${money(PRICE)} went into Jay’s savings instead.`,
+    chat.focus(
+      chat.answer(
+        WANT,
+        ok,
+        ok ? `${money(PRICE)} went to the shop.` : `The ${money(PRICE)} went into Jay’s savings instead.`,
+      ),
     );
     chat.aside(
       `That really happened on Stellar. <a href="${receipt(done.hash)}" target="_blank" rel="noreferrer">Here’s the receipt</a>`,
@@ -226,7 +253,7 @@ export async function opening(root: HTMLElement): Promise<void> {
     const answer = (text: string, then: Line[]) => async () => {
       tray.innerHTML = '';
       pop(true);
-      chat.mine(text);
+      chat.focus(chat.mine(text));
       await wait(500);
       await talk(then);
       if (here()) last();

@@ -1,7 +1,8 @@
 import { explain } from './chain.ts';
-import { relabel } from './buttons.ts';
-import { face, icon, nobody } from './doodles.ts';
+import { relabel, solid } from './buttons.ts';
+import { face, icon, nobody, sneakers } from './doodles.ts';
 import { logo, pointed, scratchedOut, verdict } from './pen.ts';
+import { moment } from './scene.ts';
 import { NAME_LENGTH } from './secret.ts';
 import { chime, slam, soundLabel, squeak, wake } from './sound.ts';
 import { myName } from './store.ts';
@@ -21,28 +22,77 @@ export const frame = (who: string, pin: string) =>
     <div class="pin" id="pin">${pin}</div><ol class="talk" id="talk" aria-live="polite"></ol><div class="tray" id="tray"></div></main>`;
 
 export type Thing = { item: string; excuse: string; face: string };
+/** Whatever they want, as big as you like. Sneakers get drawn, because we know those. */
+const picture = (t: Thing) => (t.face === '👟' ? sneakers() : safe(t.face));
 
 /** What is being voted on and how it is going, right above the buttons. */
 export const stake = (t: Thing, price: string, now: string, small: string) =>
-  `<p class="stake"><i>${safe(t.face)}</i><span><b>${safe(t.item)} for ${price}?</b> ${now}<small>${small}</small></span></p>`;
+  `<p class="stake"><i>${picture(t)}</i><span><b>${safe(t.item)} for ${price}?</b> ${now}<small>${small}</small></span></p>`;
 
 /** The talk itself. Messages in a row from one person sit together, as they do in any chat. */
 export class ChatView {
   readonly list: HTMLElement;
   private last = '';
+  private readonly more = document.createElement('button');
+  private anchor?: HTMLElement;
+  private atEnd = true;
   constructor(list: HTMLElement) {
     this.list = list;
-    new ResizeObserver(() => this.down()).observe(list);
+    const below = document.createElement('div');
+    below.className = 'below';
+    below.append(this.more);
+    list.after(below);
+    this.more.className = 'go';
+    this.more.hidden = true;
+    this.more.onclick = () => this.unread()[0] && this.to(this.unread()[0]);
+    list.addEventListener('scroll', () => this.look(), { passive: true });
+    new ResizeObserver(() => {
+      if (this.atEnd) list.scrollTop = list.scrollHeight; // the buttons grew: keep what they were looking at
+      this.look();
+    }).observe(list);
   }
-  private down(): void {
+  /**
+   * The chat never moves on its own. People read at their own speed, so anything that doesn't fit waits
+   * below, and a button says how much.
+   */
+  private unread(): HTMLElement[] {
+    const end = this.list.getBoundingClientRect().bottom + 6;
+    return [...this.list.children].filter((li) => li.getBoundingClientRect().bottom > end) as HTMLElement[];
+  }
+  private look(): void {
+    if (this.anchor) {
+      // Room for the anchor to sit at the top, which the messages after it use up.
+      const used = this.list.lastElementChild!.getBoundingClientRect().bottom - this.anchor.getBoundingClientRect().top;
+      this.list.style.paddingBottom = `max(1em, ${Math.max(0, this.list.clientHeight - used - 14).toFixed()}px)`;
+    }
+    this.atEnd = this.list.scrollHeight - this.list.scrollTop - this.list.clientHeight < 4;
+    const n = this.unread().filter((li) => !li.querySelector('.dots')).length;
+    if (String(n) === this.more.dataset.n) return;
+    this.more.dataset.n = String(n);
+    this.more.hidden = !n;
+    if (n) this.more.innerHTML = solid(`${n} more`, icon('down'));
+  }
+  private to(li: HTMLElement): void {
+    const top = this.list.scrollTop + li.getBoundingClientRect().top - this.list.getBoundingClientRect().top - 14;
+    this.list.scrollTo({ top, behavior: 'smooth' });
+  }
+  /** Bring one message to the top. Only ever for something the reader just did. */
+  focus(li: HTMLElement): void {
+    this.anchor = li;
+    this.look();
+    this.to(li);
+  }
+  /** Straight to the newest, for walking into a chat that is already going. */
+  end(): void {
     this.list.scrollTo({ top: this.list.scrollHeight });
+    this.look();
   }
   private add(html: string, kind = ''): HTMLElement {
     const li = document.createElement('li');
     li.className = kind;
     li.innerHTML = html;
     this.list.append(li);
-    this.list.scrollTo({ top: this.list.scrollHeight, behavior: 'smooth' });
+    this.look();
     return li;
   }
   /** `who` stays out of the way when they were the last to talk. */
@@ -82,7 +132,6 @@ export class ChatView {
       at.append(tag);
     }
     tag.textContent += emoji;
-    this.down();
   }
   /** A vote. There is a face and a name on it, but nobody gets to see them. */
   secret(text: string, yes: boolean): HTMLElement {
@@ -94,7 +143,7 @@ export class ChatView {
   }
   /** Leave `who` out when it is you: your own messages sit on the right, with no name. */
   want(who: string | undefined, t: Thing, price: string): HTMLElement {
-    const inside = `<span class="pic">${safe(t.face)}</span><span><b>${safe(t.item)}, <span class="price">${price}</span></b>${t.excuse ? `<br>${safe(t.excuse)}` : ''}</span>`;
+    const inside = `<span class="pic">${picture(t)}</span><span><b>${safe(t.item)}, <span class="price">${price}</span></b>${t.excuse ? `<br>${safe(t.excuse)}` : ''}</span>`;
     if (who) return this.from(who, inside, 'want');
     this.last = '';
     return this.add(`<div class="bubble">${inside}</div>`, 'mine want');
@@ -107,7 +156,7 @@ export class ChatView {
   answer(t: Thing, yes: boolean, under: string): HTMLElement {
     this.last = '';
     return this.add(
-      `<div class="bubble"><span class="pic">${safe(t.face)}${verdict(yes)}</span><span>${safe(under)}</span></div>`,
+      `<div class="bubble"><span class="pic">${picture(t)}${verdict(yes)}</span><span>${safe(under)}</span></div>`,
       'want marked',
     );
   }
@@ -158,6 +207,16 @@ export async function scrawl(root: HTMLElement, yes: boolean): Promise<void> {
   el.classList.add('gone');
   setTimeout(() => el.remove(), 300);
 }
+
+/** What a no is for. It gets a whole page to itself, because it is the reason to use this at all. */
+export const saved = (root: HTMLElement, amount: string, text: string) =>
+  moment('Money saved', root, {
+    film: 'saved',
+    colour: '#3ed07a',
+    title: `Chat saved *${amount}`,
+    text,
+    next: 'Back to the chat',
+  });
 
 /** Run something slow behind a button and say, in plain words, what is happening or went wrong. */
 export async function busy(

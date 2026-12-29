@@ -1,12 +1,30 @@
 // The two buttons. Whoever is asking is on both of them, and they are not above emotional blackmail.
 import { cooking, face } from './doodles.ts';
 import { lettering, patch } from './pen.ts';
-import { NO, YES } from './words.ts';
+import { NO, YES, replies, replyNumber } from './words.ts';
 
 const button = (id: 'no' | 'yes', label: string, who: string) =>
   `<button class="${id}" id="${id}">${patch()}${who}${lettering(label)}<span class="sr">${label}</span></button>`;
 export const ballots = (asking: string) =>
   `<div class="votes">${button('no', NO, face(asking, true))}${button('yes', YES, cooking(asking))}</div>`;
+
+/** Say why. The lines are ready-made, so nobody can be cruel, and nobody can be spotted by how they type. */
+export const reasons = (yes: boolean, taken: number[] = []) =>
+  `<p><b>${yes ? 'Hype them up.' : 'Now roast them.'}</b> Nobody sees it was you.</p><div class="reasons ${yes ? 'yes' : 'no'}">${(yes
+    ? replies.yes
+    : replies.no
+  )
+    .map((text, n) => [replyNumber(yes, n), text] as const)
+    .filter(([n]) => !taken.includes(n))
+    .map(([n, text]) => `<button data-reply="${n}">${text}</button>`)
+    .join('')}</div><button class="back" id="back">Wait, change my vote</button>`;
+export const onReason = (tray: HTMLElement, pick: (reply: number, b: HTMLButtonElement) => void) =>
+  tray.querySelectorAll<HTMLButtonElement>('[data-reply]').forEach((b) => {
+    b.onclick = () => {
+      tray.querySelectorAll('button').forEach((x) => (x.disabled = true));
+      pick(+b.dataset.reply!, b);
+    };
+  });
 
 /** The tap: bits fly off the button while Stellar gets to work. */
 export function burst(from: HTMLElement, yes: boolean): void {

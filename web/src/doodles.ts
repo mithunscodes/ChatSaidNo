@@ -106,6 +106,12 @@ export const disguised = () =>
     `${lines(['M24 52C24 39 46 39 46 52C46 66 24 66 24 52', 'M56 52C56 39 78 39 78 52C78 66 56 66 56 52', 'M46 50L56 50', 'M49 56C41 71 62 71 54 56'])}<path d="M51 75C40 67 29 73 24 83C37 86 48 84 51 78C55 84 66 85 78 81C73 72 62 67 51 75" fill="#0c1a26"/>`,
   );
 
+const SHOE = 'M4 40C4 24 8 12 14 8C20 18 30 18 36 10C48 28 66 34 88 38C98 42 98 54 92 58L10 58C4 56 4 48 4 40',
+  SOLE = 'M4 47L95 47C98 54 95 59 92 60L10 60C4 58 3 52 4 47Z';
+/** The sneakers, the same pair as in the film. */
+export const sneakers = () =>
+  `<svg class="shoe" viewBox="-5 0 110 68" aria-hidden="true"><g class="edge">${lines([SHOE])}</g><path d="${SHOE}" fill="#ff4632"/><path d="${SOLE}" fill="#f6f1e7"/>${lines(['M42 18L34 26', 'M52 25L44 33', 'M62 30L55 38', 'M12 34C22 38 30 36 38 42'])}</svg>`;
+
 /** Somebody. That's all anyone gets. */
 export const nobody = () =>
   sticker('#fff', [], `<path class="over" d="${scribble(70, 40, 8.5, 9)}" transform="translate(15 34) rotate(-4)"/>`);
@@ -268,6 +274,7 @@ const ICONS = {
   eye: ['M5 50C26 18 74 18 95 50C74 82 26 82 5 50', 'M50 36C35 36 35 64 50 64C65 64 65 36 48 36'],
   code: ['M30 24L7 50L30 76', 'M70 24L93 50L70 76', 'M59 14L41 86'],
   paper: ['M22 8L78 8L78 92L64 82L50 92L36 82L22 92L22 6', 'M37 30L63 30', 'M37 50L63 50'],
+  down: ['M50 12C48 40 50 64 50 86', 'M22 58C32 70 42 80 50 88C60 78 70 68 80 56'],
   coin: ['M50 8C18 8 6 36 8 54C12 84 36 94 56 92C84 88 94 62 90 42C86 20 66 6 44 9', 'M50 30L50 71', 'M30 50L71 50'],
 };
 export const icon = (what: keyof typeof ICONS) =>

@@ -61,3 +61,21 @@ export const squeak = (strokes: number, ms: number) => {
     src.start(ctx.currentTime + (n * ms) / 1000);
   }
 };
+/** A coin into the jar. */
+export const clink = (n: number) => {
+  tone(1500 + (n % 4) * 170, 1480 + (n % 4) * 170, 0.16, 0.07, 'triangle');
+  tone(2700 + (n % 3) * 210, 2690, 0.1, 0.03);
+};
+/** A piece of the film's own sound. Quiet failure is fine: the picture says it all. */
+export const clip = async (url: string) => {
+  if (!on || !ctx) return;
+  try {
+    const src = ctx.createBufferSource();
+    src.buffer = await ctx.decodeAudioData(await (await fetch(url)).arrayBuffer());
+    src.connect(ctx.destination);
+    if (on) src.start();
+    return src;
+  } catch {
+    return;
+  }
+};

@@ -22,7 +22,7 @@ export function newChat(root: HTMLElement): void {
   const old = mineList().slice(0, 4);
   root.innerHTML = frame(
     'you, and whoever you invite',
-    '<p>Put money in a pot. To spend any of it, more than half your friends have to say yes.</p>',
+    '<p>Put your fun money in a pot. To spend any of it, more than half your friends have to say yes.</p>',
   );
   $('#tray').remove();
   $('#talk').outerHTML = `<div class="talk"><form class="form" id="form">
@@ -33,7 +33,7 @@ export function newChat(root: HTMLElement): void {
           `<label class="pick"><input type="radio" name="days" value="${d}"${i === 1 ? ' checked' : ''}><span>${outline()}${patch()}${handwritten(t)}</span></label>`,
       ).join('')}</fieldset>
       <button class="go" id="open">${solid('Start the chat', icon('add'))}</button>
-      <p class="hint">It’s free test money, so nothing here costs you anything. It does lock for real though: until that date nobody can take it out, including you.</p>
+      <p class="hint">It’s for the big wants, not every coffee. It’s free test money, so nothing here costs you anything. It does lock for real though: until that date nobody can take it out, including you.</p>
       ${old.length ? `<p class="old">Go back to ${old.map(({ chat, mine }) => `<a href="#/chat/${chat}">${mine.owner ? 'your chat' : 'a friend’s chat'} from ${when(mine.at)}</a>`).join(', ')}</p>` : ''}</form></div>`;
   $<HTMLFormElement>('#form').onsubmit = (e) => {
     e.preventDefault();

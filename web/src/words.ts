@@ -4,7 +4,14 @@ export const YES = 'Let them cook',
 
 /** Ready-made replies that can go with a secret vote. The number goes on chain, so only add at the end. */
 export const replies: { yes: string[]; no: string[] } = {
-  yes: ['do it for the plot', 'you only live once', 'ok but youre showing me when it arrives', 'fine. treat yourself'],
+  yes: [
+    'do it for the plot',
+    'you only live once',
+    'ok but youre showing me when it arrives',
+    'fine. treat yourself',
+    'youve been good lately',
+    'buy it before i do',
+  ],
   no: [
     'be so serious right now',
     'you have one at home',

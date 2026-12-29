@@ -13,10 +13,11 @@ export function how(): void {
   el.setAttribute('aria-labelledby', 'how-title');
   el.innerHTML = `<h2 id="how-title" tabindex="-1" autofocus>How it works</h2>
     <ol class="talk">
-      ${said('Jay', 'I put my money in a pot. I can’t spend it without asking these two and you.')}
-      ${said('Sam', 'Then we vote. More than half of us have to say yes, and not voting is a no.')}
+      ${said('Jay', 'I put my fun money in a pot, for big wants like sneakers. Nobody has to vote on my coffee.')}
+      ${said('Sam', 'To spend it, Jay has to ask us. More than half of us have to say yes, and not voting is a no.')}
       <li class="them">${nobody()}<div class="bubble"><b class="who">${scratchedOut()}<span class="sr">Someone</span></b>Nobody can see who voted what. Not even Jay.</div></li>
       ${said('Noor', 'If it’s a no, the payment gets blocked and the money goes into Jay’s savings.')}
+      ${said('Sam', 'And if one of us just hates Jay? That’s still only one vote, and they can’t touch the money.')}
     </ol>
     <div class="fine-print">
       <p>A contract on Stellar holds the pot and counts the votes. Every vote comes with a zero-knowledge proof that it’s from somebody in the chat, without saying who. There’s no server of ours and no admin, so nobody can peek or overrule the chat.</p>

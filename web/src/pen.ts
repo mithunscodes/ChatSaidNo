@@ -75,6 +75,14 @@ const LETTERS: Record<string, [wide: number, ...strokes: string[]]> = {
   Z: [76, 'M8 10C28 6 48 6 68 8C48 36 26 64 8 90C30 94 50 92 72 88'],
   0: [80, 'M42 6C14 4 6 34 8 56C10 84 28 98 46 92C70 84 74 48 66 26C60 10 48 4 34 8'],
   1: [38, 'M6 24C14 18 20 12 24 4C21 36 21 66 24 96'],
+  2: [70, 'M10 26C14 -2 62 0 58 32C54 56 26 72 8 92C28 88 48 88 66 92'],
+  3: [68, 'M10 14C30 -4 62 8 54 30C50 44 36 48 24 48C50 46 66 62 58 78C48 98 18 98 6 82'],
+  4: [78, 'M48 4C38 26 22 48 6 66C26 64 48 62 72 62', 'M53 34C50 56 50 76 53 96'],
+  5: [70, 'M60 6C44 8 30 8 16 8C14 22 12 34 12 46C30 34 62 38 60 66C58 96 20 100 6 82'],
+  6: [72, 'M56 6C28 18 8 44 10 68C12 96 56 100 60 72C62 46 24 44 12 66'],
+  7: [68, 'M6 10C26 8 44 8 62 8C46 36 32 66 24 96'],
+  8: [72, 'M56 20C46 -2 10 4 14 28C18 48 60 46 60 72C60 98 10 100 10 74C10 52 52 44 56 20'],
+  9: [70, 'M58 30C52 2 10 4 10 32C10 56 48 56 58 32C60 56 54 78 40 96'],
   ',': [22, 'M12 84C14 94 10 104 4 112'],
   '.': [20, 'M10 92L11 93'],
   '…': [80, 'M10 92L11 93', 'M38 92L39 93', 'M66 92L67 93'],
@@ -114,6 +122,24 @@ export function handwritten(label: string): string {
     return `<svg viewBox="-9 -9 ${wide + 18} 122" aria-hidden="true">${drawn}</svg>`;
   });
   return `<span class="hand">${words.join('')}</span><span class="sr">${label}</span>`;
+}
+/** The same handwriting, written out in front of you. A word with a * before it gets the loud colour. */
+export function written(label: string, ms = 55, from = 0): string {
+  let n = 0;
+  const words = label.split(' ').map((w) => {
+    const { wide, drawn } = line(w.replace('*', '').toUpperCase());
+    return `<svg${w[0] === '*' ? ' class="loud"' : ''} viewBox="-9 -9 ${wide + 18} 122">${drawn.replace(
+      /<path/g,
+      () => `<path pathLength="1" style="--at:${from + n++ * ms}ms;--for:${ms * 2.4}ms"`,
+    )}</svg>`;
+  });
+  return `<span class="hand drawing" aria-hidden="true">${words.join('')}</span><span class="sr">${label.replaceAll('*', '')}</span>`;
+}
+/** The marker goes back and forth over the whole screen. */
+export function wipe(): string {
+  let d = 'M-14 2';
+  for (let y = 2, x = 114; y <= 106; y += 13, x = 100 - x) d += `L${x} ${y + 5 + Math.random() * 4}`;
+  return `<svg class="wipe" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="${d}" pathLength="1"/></svg>`;
 }
 /** Once round the edge, not quite meeting where it started. */
 export const outline = () => {

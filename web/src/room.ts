@@ -1,13 +1,14 @@
 // A real chat of your own: invite friends, ask, vote, save.
 import { Keypair } from '@stellar/stellar-sdk';
 import { UNIT, clock, explain, stranger, syncClock, type Ask, type Chat } from './chain.ts';
-import { ballots, burst } from './ballot.ts';
+import { ballots, burst, onReason, reasons } from './ballot.ts';
 import { outlined, relabel, solid } from './buttons.ts';
 import { app, files } from './demo.ts';
 import { disguised, icon } from './doodles.ts';
-import { $, ChatView, NAMES, busy, frame, money, nameBox, safe, scrawl, stake, type Thing } from './dom.ts';
+import { $, ChatView, NAMES, busy, frame, money, nameBox, safe, saved, scrawl, stake, type Thing } from './dom.ts';
+import { load as reel } from './scene.ts';
 import { hide, hideName, newFriend, readName, secretVote, unhide } from './secret.ts';
-import { pop } from './sound.ts';
+import { pop, wake } from './sound.ts';
 import { keep, load, myName } from './store.ts';
 import { anyReply, pretend, readReply } from './words.ts';
 
@@ -28,6 +29,7 @@ const TIMES: [number, string][] = [
   [3600, '1 hour'],
   [86400, '1 day'],
 ];
+const FIVE = 'Five is best: if one of them hates fun, you only need three of the other four.';
 const everyone = (n: string[]) => new Intl.ListFormat('en').format(n);
 const canShare = matchMedia('(pointer: coarse)').matches && 'share' in navigator;
 const FACES = ['🛍️', '👟', '🎧', '🎮', '🍕', '👗', '📱', '🎟️', '💄', '🪑', '🛵', '☕', '🧸'];
@@ -64,7 +66,10 @@ export async function room(root: HTMLElement, id: string, inviteFromLink?: strin
     alive = () => screen.isConnected;
   tray.innerHTML = '<p class="wait">Catching up…</p>';
   const asks = new Map<number, { a: Ask; w?: Thing; shown: number; el?: boolean; ended?: boolean }>();
+  files().catch(() => {}); // now, so a vote never waits for them
+  reel('saved');
   let drawn = '',
+    choosing: { ask: number; yes: boolean } | undefined, // voted, but still picking what to say
     names: string[] = [],
     met = 0; // names[0] is the owner, names[1] the first friend
   const mySpot = () => (friend ? c.friends.findIndex((f) => f.join() === friend.code.join()) : -1),
@@ -121,15 +126,26 @@ export async function room(root: HTMLElement, id: string, inviteFromLink?: strin
       if (a.state !== 'voting' && !k.ended) {
         k.ended = true;
         const ok = a.state === 'bought';
-        if (!first) await scrawl(screen, ok);
+        if (!first) {
+          await scrawl(screen, ok);
+          const price = money(units(a.price)),
+            sofar = money(units(c.saved));
+          if (!ok && alive())
+            await saved(
+              screen,
+              price,
+              `${owner ? 'Your friends just stopped you, and' : `You all just stopped ${them()}, and`} the money went into savings.${sofar === price ? '' : ` That’s ${sofar} saved so far.`}`,
+            );
+        }
         if (!alive()) return;
-        chat.answer(
+        const answer = chat.answer(
           w,
           ok,
           ok
             ? `${w.item}, ${money(units(a.price))}. Paid.`
             : `${w.item}, ${money(units(a.price))}. Went into savings instead.`,
         );
+        if (!first) chat.focus(answer);
       }
     }
     draw();
@@ -159,13 +175,13 @@ export async function room(root: HTMLElement, id: string, inviteFromLink?: strin
     const home = c.started && unlocked && !c.pot && !c.saved && !open.length;
     document.title = live && mySpot() >= 0 ? '(1) Your vote is needed' : 'Chat Said No';
     const left = money(units(c.pot)),
-      saved = money(units(c.saved)),
+      put = money(units(c.saved)),
       until = unlocked ? 'It’s unlocked now.' : `It’s locked until ${day(c.until)}.`;
     pin.innerHTML = `<p>${
       home
         ? 'All the money is back home.'
         : c.saved
-          ? `<b>Your friends saved ${owner ? 'you' : them()} ${saved}.</b> ${left} left in the pot. ${until}`
+          ? `<b class="kept">Your friends saved ${owner ? 'you' : them()} ${put}.</b> ${left} left in the pot. ${until}`
           : c.started
             ? `<b>${left} left in the pot.</b> ${until} Every no goes into savings.`
             : owner
@@ -201,7 +217,7 @@ export async function room(root: HTMLElement, id: string, inviteFromLink?: strin
 
   function gather(): void {
     const short = Math.max(0, 3 - c.friends.length);
-    tray.innerHTML = `<p>${!c.friends.length ? '<b>Nobody’s here yet.</b> You need three friends to start. Four or more keeps the votes properly secret.' : short ? `<b>${c.friends.length} in, ${short} to go.</b> Four or more keeps the votes properly secret.` : `<b>${c.friends.length} in.</b> Start now, or wait for more. Nobody can join once it starts.`}</p>
+    tray.innerHTML = `<p>${!c.friends.length ? `<b>Nobody’s here yet.</b> You need three friends to start. ${FIVE}` : short ? `<b>${c.friends.length} in, ${short} to go.</b> ${FIVE}` : `<b>${c.friends.length} in.</b> Start now, or wait for more. Nobody can join once it starts.${c.friends.length < 5 ? ` ${FIVE}` : ''}`}</p>
       <div class="row"><button class="go" id="copy">${solid(canShare ? 'Send the invite' : 'Copy invite link', icon('plane'))}</button><button class="plain" id="pretend">${outlined('Add pretend friends', disguised())}</button></div>${short ? '' : `<button class="go wide" id="begin">${solid('Start')}</button>`}`;
     $('#copy').onclick = async () => {
       if (canShare)
@@ -267,26 +283,37 @@ export async function room(root: HTMLElement, id: string, inviteFromLink?: strin
 
   function ballot(n: number, a: Ask, w: Thing): void {
     tray.innerHTML = `${stake(w, money(units(a.price)), `${a.yes} yes, ${a.no} no so far.`, `Nobody sees how you vote. Ends ${moment(a.closes)}.`)}${ballots(names[0])}`;
-    const cast = (yes: boolean) => (e: Event) => {
-      const tapped = e.currentTarget as HTMLButtonElement,
-        other = $<HTMLButtonElement>(yes ? '#no' : '#yes');
-      other.disabled = true; // one answer each
-      burst(tapped, yes);
-      return busy(tapped, 'Scratching your name out…', async (say) => {
-        const [at, poster] = await Promise.all([scope(n), stranger()]),
-          v = await secretVote(friend!, c.friends, at, yes, anyReply(yes), await files());
-        say('Stellar is checking it…');
-        await app.vote(poster, id, n, v).catch((e) => already(e, /already voted/));
-        me.voted = { ...me.voted, [n]: true };
-        keep(id, me);
-        await refresh();
-        draw(true);
-      }).finally(() => {
-        other.disabled = false;
-      });
+    const why = (yes: boolean) => {
+      choosing = { ask: n, yes };
+      tray.innerHTML = reasons(yes);
+      $('#back').onclick = () => {
+        choosing = undefined;
+        ballot(n, a, w);
+      };
+      onReason(tray, (reply, b) =>
+        busy(b, 'Scratching your name out…', async (say) => {
+          const [at, poster] = await Promise.all([scope(n), stranger()]),
+            v = await secretVote(friend!, c.friends, at, yes, reply, await files());
+          say('Stellar is checking it…');
+          await app.vote(poster, id, n, v).catch((e) => already(e, /already voted/));
+          me.voted = { ...me.voted, [n]: true };
+          keep(id, me);
+          await refresh();
+          draw(true);
+        }).finally(() => {
+          tray.querySelectorAll<HTMLButtonElement>('.reasons button, #back').forEach((x) => (x.disabled = false));
+        }),
+      );
     };
-    $('#no').onclick = cast(false);
-    $('#yes').onclick = cast(true);
+    // Somebody else's vote can redraw this while you are still picking.
+    if (choosing?.ask === n) return why(choosing.yes);
+    const pick = (yes: boolean) => (e: Event) => {
+      wake();
+      burst(e.currentTarget as HTMLElement, yes);
+      why(yes);
+    };
+    $('#no').onclick = pick(false);
+    $('#yes').onclick = pick(true);
   }
 
   function composer(waiting?: [number, { a: Ask; w?: Thing }]): void {
@@ -353,6 +380,7 @@ export async function room(root: HTMLElement, id: string, inviteFromLink?: strin
   await refresh(true).catch((e) => {
     tray.innerHTML = `<p class="oops">${safe(explain(e))}</p>`;
   });
+  chat.end();
   while (alive()) {
     await new Promise((r) => setTimeout(r, 4000));
     if (alive() && !document.hidden && !tray.querySelector('button:disabled:not(#ask)'))
