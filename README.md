@@ -48,7 +48,7 @@ The contract is on testnet at [`CCF6RPZIBQITISGM2XNXY3V2LRQER4EVR5ECVQYVFPGZOLVA
 
 There's no admin and no way to update the contract. Whoever uploaded it can't change the rules, read a vote or take a pot.
 
-A vote costs between 0.03 and 0.05 XLM and uses 33 million of the 400 million instructions a transaction is allowed.
+A vote uses 33 million of the 400 million instructions a transaction is allowed. The same vote cost 0.033 XLM on 25 December and 0.076 XLM on 1 January. Nearly all of that is rent for storing it, and Stellar's price for storage moves with how much the whole network is holding.
 
 ## How the secret part works
 
